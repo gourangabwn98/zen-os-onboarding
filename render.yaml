@@ -16,7 +16,7 @@ services:
       - key: MONGODB_URI          # MongoDB Atlas connection string
         sync: false
       - key: MONGODB_DB
-        value: ezentix
+        value: zen_os_onboarding
       - key: PUBLIC_URL           # your Vercel address, e.g. https://zen-os-onboarding.vercel.app
         sync: false
       - key: SECURE_COOKIE
