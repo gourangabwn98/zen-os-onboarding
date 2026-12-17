@@ -1,0 +1,18 @@
+{
+  "name": "eZentix Customer Portal",
+  "short_name": "eZentix",
+  "description": "Your projects, documents, invoices and support with eZentix Labs LLP.",
+  "start_url": "/customer/",
+  "scope": "/customer/",
+  "display": "standalone",
+  "background_color": "#f4f7f6",
+  "theme_color": "#0b2e2b",
+  "icons": [
+    {
+      "src": "/customer/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

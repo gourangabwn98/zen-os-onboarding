@@ -1,0 +1,14 @@
+{
+  "name": "Zen OS Sales — eZentix Labs",
+  "short_name": "Zen Sales",
+  "description": "Salesman Portal for customer visits, leads and follow-ups.",
+  "start_url": "/sales/",
+  "scope": "/sales/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6f5",
+  "theme_color": "#0c2b28",
+  "icons": [
+    { "src": "/sales/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

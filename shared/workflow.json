@@ -1,0 +1,958 @@
+{
+ "stages": [
+  {
+   "num": 1,
+   "en": "Start and Marketing",
+   "bn": "শুরু ও Marketing",
+   "what": [
+    "Promote eZentix Labs LLP services and Zen OS, generate leads and record each one.",
+    "eZentix Labs LLP-এর service ও Zen OS-এর প্রচার করা, Lead আনা এবং প্রতিটি Lead লিখে রাখা।"
+   ],
+   "who": [
+    "Marketing / Sales & Business Development [MCR: person not assigned]",
+    "Marketing / Sales & Business Development [MCR: দায়িত্বপ্রাপ্ত ব্যক্তি ঠিক হয়নি]"
+   ],
+   "steps": [
+    [
+     "Share only accurate service information. Do not promise features, prices or dates.",
+     "শুধু সঠিক তথ্য দিন। Feature, দাম বা তারিখের প্রতিশ্রুতি দেবেন না।"
+    ],
+    [
+     "Generate leads from the website, phone, WhatsApp, email, referrals and visits.",
+     "Website, phone, WhatsApp, email, referral ও সরাসরি সাক্ষাৎ থেকে Lead আনুন।"
+    ],
+    [
+     "Log each lead within one business day [MCR] with a lead ID (LEAD-YYYY-NNN) and a named owner.",
+     "এক কর্মদিবসের মধ্যে [MCR] Lead ID (LEAD-YYYY-NNN) ও দায়িত্বপ্রাপ্ত ব্যক্তির নামসহ Lead লিখুন।"
+    ],
+    [
+     "Collect name, business, contact channel, source, consent to be contacted and date.",
+     "নাম, ব্যবসা, যোগাযোগের মাধ্যম, Lead কোথা থেকে এল, যোগাযোগের সম্মতি ও তারিখ নিন।"
+    ],
+    [
+     "Record in the lead register or CRM [MCR: tool not selected, MDR-06].",
+     "Lead register বা CRM-এ লিখুন [MCR: tool এখনো বাছাই হয়নি, MDR-06]।"
+    ],
+    [
+     "Pass the lead to Pre-Sales when the customer shows interest and the basic details are recorded.",
+     "গ্রাহক আগ্রহ দেখালে এবং প্রাথমিক তথ্য লেখা হলে Lead-টি Pre-Sales-এ দিন।"
+    ]
+   ],
+   "output": [
+    "Lead Record",
+    "Lead Record"
+   ],
+   "docs": [
+    "TPL-01 Lead Information Form"
+   ],
+   "approval": [
+    "No approval needed to record a lead.",
+    "Lead লেখার জন্য অনুমোদন লাগে না।"
+   ]
+  },
+  {
+   "num": 2,
+   "en": "Customer Interest Decision",
+   "bn": "গ্রাহকের আগ্রহ যাচাই",
+   "what": [
+    "Check whether the customer wants to discuss the service further.",
+    "গ্রাহক service নিয়ে আরও কথা বলতে চান কি না দেখা।"
+   ],
+   "who": [
+    "Marketing / Sales & Business Development",
+    "Marketing / Sales & Business Development"
+   ],
+   "steps": [
+    [
+     "YES: move to Pre-Sales and schedule a discussion.",
+     "হ্যাঁ: Pre-Sales-এ নিন এবং আলোচনার সময় ঠিক করুন।"
+    ],
+    [
+     "NO: follow up politely or look for new leads. Marketing continues.",
+     "না: ভদ্রভাবে follow-up করুন অথবা নতুন Lead খুঁজুন। Marketing চলতে থাকবে।"
+    ],
+    [
+     "If the customer becomes interested later, return the lead to Pre-Sales.",
+     "পরে গ্রাহক আগ্রহী হলে Lead-টি আবার Pre-Sales-এ নিন।"
+    ],
+    [
+     "Never drop a lead without a status and a reason.",
+     "Status ও কারণ না লিখে কোনো Lead বাদ দেবেন না।"
+    ]
+   ],
+   "output": [
+    "Qualified lead, or follow-up with status and reason",
+    "যোগ্য Lead, অথবা status ও কারণসহ follow-up"
+   ],
+   "docs": [
+    "TPL-01 Lead Information Form (Outcome)"
+   ],
+   "approval": [
+    "None.",
+    "অনুমোদন লাগে না।"
+   ]
+  },
+  {
+   "num": 3,
+   "en": "Pre-Sales",
+   "bn": "Pre-Sales",
+   "what": [
+    "Meet the customer and discover the problem and business needs.",
+    "গ্রাহকের সঙ্গে কথা বলে তাঁর সমস্যা ও ব্যবসার প্রয়োজন জানা।"
+   ],
+   "who": [
+    "Sales & Business Development; delivery team consulted [MCR: no separate Pre-Sales role in the RACI]",
+    "Sales & Business Development; delivery team-এর পরামর্শ [MCR: RACI-তে আলাদা Pre-Sales পদ নেই]"
+   ],
+   "steps": [
+    [
+     "Introduce eZentix Labs LLP and Zen OS through an official company channel.",
+     "কোম্পানির official মাধ্যমে eZentix Labs LLP ও Zen OS-এর পরিচয় দিন।"
+    ],
+    [
+     "Ask about the problem, business needs, number of outlets and decision-maker.",
+     "সমস্যা, ব্যবসার প্রয়োজন, outlet সংখ্যা এবং কে সিদ্ধান্ত নেন তা জিজ্ঞেস করুন।"
+    ],
+    [
+     "Discuss budget range and expected timeline. Do not commit a price.",
+     "আনুমানিক budget ও সময়সীমা জানুন। দাম নিশ্চিত করবেন না।"
+    ],
+    [
+     "Identify all stakeholders.",
+     "কারা কারা জড়িত তা চিহ্নিত করুন।"
+    ],
+    [
+     "Do a first feasibility check. Do not guarantee work before the delivery team agrees.",
+     "প্রাথমিকভাবে সম্ভব কি না দেখুন। Delivery team রাজি না হলে কাজের নিশ্চয়তা দেবেন না।"
+    ],
+    [
+     "Tell the customer in writing: one outlet per Zen OS setup; internet needed; offline mode is not offered.",
+     "লিখে জানান: প্রতিটি Zen OS setup-এ একটি outlet; internet দরকার; offline mode দেওয়া হয় না।"
+    ],
+    [
+     "For a sales demo, use synthetic data only (TPL-03).",
+     "Sales demo-তে শুধু নকল (synthetic) data ব্যবহার করুন (TPL-03)।"
+    ]
+   ],
+   "output": [
+    "Customer Requirement Summary",
+    "গ্রাহকের চাহিদার সারাংশ"
+   ],
+   "docs": [
+    "TPL-02 Customer Requirement Document (CRD)",
+    "TPL-03 Product Demonstration Checklist",
+    "TPL-21 Meeting Minutes"
+   ],
+   "approval": [
+    "Any feature claim outside the feature-status list needs Product Owner approval in writing.",
+    "Feature-status list-এর বাইরে কোনো feature বলতে Product Owner-এর লিখিত অনুমোদন লাগবে।"
+   ]
+  },
+  {
+   "num": 4,
+   "en": "Understand Customer Requirements",
+   "bn": "গ্রাহকের চাহিদা বোঝা",
+   "what": [
+    "Write the requirements clearly, check feasibility and confirm them with the customer.",
+    "চাহিদা পরিষ্কার করে লেখা, সম্ভব কি না যাচাই করা এবং গ্রাহকের কাছ থেকে নিশ্চিত হওয়া।"
+   ],
+   "who": [
+    "Project Manager writes the CRD; Technical Lead checks feasibility [MCR: assign]",
+    "Project Manager CRD লিখবেন; Technical Lead সম্ভব কি না দেখবেন [MCR: দায়িত্ব দিতে হবে]"
+   ],
+   "steps": [
+    [
+     "What problem does the customer want to solve?",
+     "গ্রাহক কোন সমস্যার সমাধান চান?"
+    ],
+    [
+     "What solution is expected, and which features are essential?",
+     "কেমন solution চান এবং কোন feature অবশ্যই লাগবে?"
+    ],
+    [
+     "What deliverables are expected, and what is outside the scope?",
+     "কী কী হাতে পাবেন এবং কোনটি কাজের বাইরে?"
+    ],
+    [
+     "What is the timeline and budget, and who approves the work?",
+     "সময়সীমা ও budget কত, এবং কাজ অনুমোদন করবেন কে?"
+    ],
+    [
+     "Give each requirement an ID and acceptance criteria. Technical Lead tags it: Implemented, Configurable, Custom or Not feasible.",
+     "প্রতিটি চাহিদার ID ও গ্রহণের শর্ত লিখুন। Technical Lead চিহ্নিত করবেন: আছে, configure করা যাবে, নতুন বানাতে হবে, বা সম্ভব নয়।"
+    ],
+    [
+     "If not clear: ask questions, update the CRD and confirm again.",
+     "পরিষ্কার না হলে: প্রশ্ন করুন, CRD ঠিক করুন, আবার নিশ্চিত হন।"
+    ],
+    [
+     "Get the customer's signature on CRD version 1.0. No quotation without it.",
+     "CRD version 1.0-এ গ্রাহকের স্বাক্ষর নিন। এটি ছাড়া কোনো quotation নয়।"
+    ]
+   ],
+   "output": [
+    "Reviewed and signed Customer Requirement Document",
+    "যাচাই ও স্বাক্ষরিত Customer Requirement Document"
+   ],
+   "docs": [
+    "TPL-02 Customer Requirement Document",
+    "Feasibility Review (recorded in the CRD)"
+   ],
+   "approval": [
+    "A-01: client signatory and Project Manager, after Technical Lead feasibility review.",
+    "A-01: Technical Lead যাচাইয়ের পর গ্রাহকের স্বাক্ষরকারী ও Project Manager।"
+   ]
+  },
+  {
+   "num": 5,
+   "en": "Solution and Pricing Discussion",
+   "bn": "Solution ও দাম আলোচনা",
+   "what": [
+    "Explain the proposed solution, scope and price direction to the customer.",
+    "প্রস্তাবিত solution, কাজের পরিধি ও দামের ধারণা গ্রাহককে বোঝানো।"
+   ],
+   "who": [
+    "Sales & Business Development; Technical Lead estimates; Finance prepares costing",
+    "Sales & Business Development; Technical Lead estimate দেবেন; Finance খরচের হিসাব করবে"
+   ],
+   "steps": [
+    [
+     "Explain the solution, scope, deliverables and exclusions.",
+     "Solution, কাজের পরিধি, কী দেওয়া হবে এবং কী হবে না তা বোঝান।"
+    ],
+    [
+     "Technical Lead estimates effort; Finance builds the internal costing sheet.",
+     "Technical Lead কাজের পরিমাণ estimate করবেন; Finance ভেতরের costing sheet বানাবে।"
+    ],
+    [
+     "Explain estimated cost, proposed pricing, timeline, dependencies and payment milestones.",
+     "আনুমানিক খরচ, প্রস্তাবিত দাম, সময়সীমা, নির্ভরতা ও payment-এর ধাপ বোঝান।"
+    ],
+    [
+     "No approved price list exists yet [MCR: MDR-04]. Never invent a price, discount or tax rate.",
+     "অনুমোদিত price list এখনো নেই [MCR: MDR-04]। নিজে থেকে দাম, discount বা tax rate বলবেন না।"
+    ],
+    [
+     "List pass-through costs (gateway fees, SMS/WhatsApp, domain, hardware) and who pays.",
+     "আলাদা খরচ (gateway fee, SMS/WhatsApp, domain, hardware) এবং কে দেবে তা লিখুন।"
+    ]
+   ],
+   "output": [
+    "Proposed scope and price (Proposal Record)",
+    "প্রস্তাবিত পরিধি ও দাম (Proposal Record)"
+   ],
+   "docs": [
+    "TPL-05 Project Proposal",
+    "Internal costing sheet (never sent to the customer)"
+   ],
+   "approval": [
+    "Every price needs Managing Partner approval until a price list is approved.",
+    "Price list অনুমোদিত না হওয়া পর্যন্ত প্রতিটি দামে Managing Partner-এর অনুমোদন লাগবে।"
+   ]
+  },
+  {
+   "num": 6,
+   "en": "Price Agreement and Negotiation",
+   "bn": "দামে সম্মতি ও Negotiation",
+   "what": [
+    "Confirm whether the customer accepts the price; if not, negotiate within approval.",
+    "গ্রাহক দামে রাজি কি না নিশ্চিত করা; না হলে অনুমোদনের মধ্যে থেকে negotiation করা।"
+   ],
+   "who": [
+    "Sales & Business Development; Managing Partner approves exceptions",
+    "Sales & Business Development; ব্যতিক্রমে Managing Partner অনুমোদন দেবেন"
+   ],
+   "steps": [
+    [
+     "YES: move to Sales and prepare the formal quotation and agreement.",
+     "হ্যাঁ: Sales-এ যান, আনুষ্ঠানিক quotation ও agreement তৈরি করুন।"
+    ],
+    [
+     "NO: negotiate. Review the scope and price options.",
+     "না: Negotiation করুন। কাজের পরিধি ও দামের বিকল্পগুলো দেখুন।"
+    ],
+    [
+     "Get internal approval before offering any discount. Sales limit is not set yet [MCR], so ask the Managing Partner.",
+     "Discount দেওয়ার আগে ভেতরের অনুমোদন নিন। Sales-এর সীমা ঠিক হয়নি [MCR], তাই Managing Partner-কে জিজ্ঞেস করুন।"
+    ],
+    [
+     "Present the revised proposal, then ask: is the deal finalised?",
+     "সংশোধিত প্রস্তাব দিন, তারপর যাচাই করুন: deal কি চূড়ান্ত?"
+    ],
+    [
+     "If not finalised: record the outcome and reason, and set a follow-up date.",
+     "চূড়ান্ত না হলে: ফলাফল ও কারণ লিখুন এবং follow-up-এর তারিখ রাখুন।"
+    ]
+   ],
+   "output": [
+    "Agreed commercial terms, or recorded outcome",
+    "সম্মত শর্ত, অথবা লিখিত ফলাফল"
+   ],
+   "docs": [
+    "Proposal Record (revised TPL-05)",
+    "Lead Record (outcome)"
+   ],
+   "approval": [
+    "A-10 for discounts.",
+    "Discount-এর জন্য A-10।"
+   ]
+  },
+  {
+   "num": 7,
+   "en": "Sales, Quotation and Agreement",
+   "bn": "Sales, Quotation ও Agreement",
+   "what": [
+    "Issue an approved quotation, get written acceptance and sign the agreement.",
+    "অনুমোদিত quotation দেওয়া, লিখিত সম্মতি নেওয়া এবং agreement স্বাক্ষর করানো।"
+   ],
+   "who": [
+    "Sales & Business Development; Managing Partner signs",
+    "Sales & Business Development; Managing Partner স্বাক্ষর করবেন"
+   ],
+   "steps": [
+    [
+     "Prepare the quotation (Q-YYYY-NNN) with validity, scope, exclusions, price, taxes, payment terms and timeline.",
+     "Quotation (Q-YYYY-NNN) বানান: মেয়াদ, পরিধি, বাদ থাকা কাজ, দাম, tax, payment-এর শর্ত ও সময়সীমা।"
+    ],
+    [
+     "Verify scope, exclusions, price, payment terms, timeline and customer details.",
+     "পরিধি, বাদ থাকা কাজ, দাম, payment-এর শর্ত, সময়সীমা ও গ্রাহকের তথ্য মিলিয়ে দেখুন।"
+    ],
+    [
+     "Get authorised approval BEFORE sending (A-02).",
+     "পাঠানোর আগে অনুমোদন নিন (A-02)।"
+    ],
+    [
+     "Send from an official channel and get written acceptance.",
+     "Official মাধ্যমে পাঠান এবং লিখিত সম্মতি নিন।"
+    ],
+    [
+     "Verify the customer's legal name, GSTIN and signatory. Prepare the agreement from a counsel-approved template [LGR: not yet drafted].",
+     "গ্রাহকের আইনি নাম, GSTIN ও স্বাক্ষরকারী যাচাই করুন। আইনজ্ঞ-অনুমোদিত template থেকে agreement বানান [LGR: এখনো তৈরি হয়নি]।"
+    ],
+    [
+     "A verbal agreement is NOT approval. No customer work without a signed or formally accepted agreement.",
+     "মুখের কথা অনুমোদন নয়। স্বাক্ষরিত বা আনুষ্ঠানিকভাবে গৃহীত agreement ছাড়া কোনো কাজ শুরু হবে না।"
+    ]
+   ],
+   "output": [
+    "Approved quotation and signed agreement",
+    "অনুমোদিত quotation ও স্বাক্ষরিত agreement"
+   ],
+   "docs": [
+    "TPL-04 Quotation",
+    "TPL-06 Agreement Review Checklist",
+    "Agreement [LGR]",
+    "TPL-02 Customer Requirement Document",
+    "Sales-to-Delivery Handover Checklist"
+   ],
+   "approval": [
+    "A-02 quotation (Managing Partner); A-12 agreement signature after counsel review [LGR].",
+    "A-02 quotation (Managing Partner); A-12 আইনজ্ঞ যাচাইয়ের পর agreement স্বাক্ষর [LGR]।"
+   ]
+  },
+  {
+   "num": 8,
+   "en": "Development / Implementation",
+   "bn": "Development / Implementation",
+   "what": [
+    "Hand over from Sales, plan the work and build or configure it.",
+    "Sales থেকে কাজ বুঝে নেওয়া, পরিকল্পনা করা এবং তৈরি বা configure করা।"
+   ],
+   "who": [
+    "Project Manager coordinates; Technical Lead is accountable; Developer builds",
+    "Project Manager সমন্বয় করবেন; Technical Lead জবাবদিহি করবেন; Developer কাজ করবেন"
+   ],
+   "steps": [
+    [
+     "Complete the Sales-to-Delivery handover: quotation, agreement, CRD, scope, payment milestones, dates, contacts, risks.",
+     "Sales-to-Delivery handover শেষ করুন: quotation, agreement, CRD, পরিধি, payment-এর ধাপ, তারিখ, যোগাযোগ ও ঝুঁকি।"
+    ],
+    [
+     "Assign a project owner and project ID (PRJ-YYYY-NNN). Start only after the advance is received (draft SOP-05).",
+     "Project owner ও Project ID (PRJ-YYYY-NNN) দিন। Advance পাওয়ার পরই শুরু করুন (খসড়া SOP-05)।"
+    ],
+    [
+     "Break work into tasks (about two days each), name an owner and target date for each.",
+     "কাজ ছোট ভাগে (প্রায় দুই দিনের) ভাগ করুন, প্রতিটিতে দায়িত্ব ও তারিখ দিন।"
+    ],
+    [
+     "Confirm customer inputs, access and dependencies. Share passwords only by a secure method.",
+     "গ্রাহকের তথ্য, access ও নির্ভরতা নিশ্চিত করুন। Password শুধু নিরাপদ উপায়ে দিন।"
+    ],
+    [
+     "For a standard Zen OS outlet: configure menu, tables, QR codes, staff accounts and printing (SOP-02).",
+     "সাধারণ Zen OS outlet হলে: menu, table, QR code, staff account ও printer configure করুন (SOP-02)।"
+    ],
+    [
+     "For custom code: feature branch, tests, review by someone other than the author (SOP-07, SOP-08).",
+     "নতুন code হলে: feature branch, test, লেখক ছাড়া অন্য কারও review (SOP-07, SOP-08)।"
+    ],
+    [
+     "Track progress, report blockers early, send the customer a status update weekly [MCR].",
+     "অগ্রগতি লিখুন, বাধা আগে জানান, গ্রাহককে সাপ্তাহিক update দিন [MCR]।"
+    ],
+    [
+     "Any change outside the agreed scope goes through a Change Request.",
+     "সম্মত পরিধির বাইরের যেকোনো বদল Change Request দিয়ে হবে।"
+    ]
+   ],
+   "output": [
+    "Implemented work / Development Completion Record",
+    "তৈরি হওয়া কাজ / Development Completion Record"
+   ],
+   "docs": [
+    "Sales-to-Delivery Handover Checklist",
+    "TPL-07 Client Onboarding Form",
+    "TPL-08 Project Plan",
+    "TPL-09 Task Tracker",
+    "TPL-10 Change Request Form"
+   ],
+   "approval": [
+    "Project plan: Managing Partner. Development completion: A-04 Technical Lead.",
+    "Project plan: Managing Partner। Development শেষ: A-04 Technical Lead।"
+   ]
+  },
+  {
+   "num": 9,
+   "en": "Testing and 'Working Correctly?'",
+   "bn": "Testing ও 'ঠিকভাবে চলছে কি?'",
+   "what": [
+    "Test the work internally against the requirements and decide whether it works.",
+    "চাহিদার সঙ্গে মিলিয়ে ভেতরে test করা এবং কাজ ঠিক আছে কি না সিদ্ধান্ত নেওয়া।"
+   ],
+   "who": [
+    "QA Engineer [MCR]; until assigned, a reviewer other than the author plus Technical Lead",
+    "QA Engineer [MCR]; না থাকলে লেখক ছাড়া অন্য reviewer এবং Technical Lead"
+   ],
+   "steps": [
+    [
+     "Write test cases linked to requirement IDs.",
+     "চাহিদার ID অনুযায়ী test case লিখুন।"
+    ],
+    [
+     "Run functional tests with synthetic data and regression on order, kitchen, billing and payment flows.",
+     "নকল data দিয়ে functional test এবং order, kitchen, billing ও payment-এর regression test করুন।"
+    ],
+    [
+     "Log each bug with severity: Critical, High, Medium or Low.",
+     "প্রতিটি bug-এর গুরুত্ব লিখুন: Critical, High, Medium বা Low।"
+    ],
+    [
+     "NO: find the defect, fix it, retest. Repeat until acceptance criteria are met or the issue is escalated.",
+     "না: ভুল খুঁজুন, ঠিক করুন, আবার test করুন। শর্ত পূরণ না হওয়া পর্যন্ত বা escalate না করা পর্যন্ত চলবে।"
+    ],
+    [
+     "A Critical or High defect blocks release unless the Technical Lead accepts the risk in writing.",
+     "Critical বা High ভুল থাকলে release বন্ধ, যদি না Technical Lead লিখিতভাবে ঝুঁকি মেনে নেন।"
+    ]
+   ],
+   "output": [
+    "QA Test Results and Bug / Issue Register",
+    "QA Test Result ও Bug / Issue Register"
+   ],
+   "docs": [
+    "TPL-11 QA Test Case",
+    "QA Test Report",
+    "Bug / Issue Register"
+   ],
+   "approval": [
+    "A-05 QA sign-off.",
+    "A-05: QA sign-off লাগবে।"
+   ]
+  },
+  {
+   "num": 10,
+   "en": "Customer Demo",
+   "bn": "গ্রাহক Demo",
+   "what": [
+    "Show the agreed functions to the customer and record the feedback.",
+    "সম্মত কাজগুলো গ্রাহককে দেখানো এবং তাঁর মতামত লেখা।"
+   ],
+   "who": [
+    "Project Manager coordinates; QA and Technical Lead support",
+    "Project Manager সমন্বয় করবেন; QA ও Technical Lead সহায়তা করবেন"
+   ],
+   "steps": [
+    [
+     "Prepare the demo from the CRD. Show only what was agreed.",
+     "CRD দেখে demo সাজান। শুধু সম্মত কাজ দেখান।"
+    ],
+    [
+     "Use synthetic data or the customer's own approved setup.",
+     "নকল data বা গ্রাহকের অনুমোদিত নিজস্ব setup ব্যবহার করুন।"
+    ],
+    [
+     "Record every comment with date, person and requirement ID.",
+     "তারিখ, ব্যক্তি ও চাহিদার ID সহ প্রতিটি মন্তব্য লিখুন।"
+    ],
+    [
+     "Note which comments are defects and which are new requests.",
+     "কোনটি ভুল আর কোনটি নতুন অনুরোধ তা আলাদা করুন।"
+    ]
+   ],
+   "output": [
+    "Customer Demo Feedback",
+    "Customer Demo Feedback"
+   ],
+   "docs": [
+    "TPL-21 Meeting Minutes (demo feedback)",
+    "TPL-03 Product Demonstration Checklist"
+   ],
+   "approval": [
+    "None for the demo itself.",
+    "Demo-র জন্য অনুমোদন লাগে না।"
+   ]
+  },
+  {
+   "num": 11,
+   "en": "Customer Satisfied?",
+   "bn": "গ্রাহক সন্তুষ্ট কি?",
+   "what": [
+    "Confirm whether the customer accepts the result; separate defects from new scope.",
+    "গ্রাহক ফলাফল গ্রহণ করেন কি না নিশ্চিত করা; ভুল ও নতুন কাজ আলাদা করা।"
+   ],
+   "who": [
+    "Project Manager (project owner); customer decides",
+    "Project Manager (project owner); সিদ্ধান্ত গ্রাহকের"
+   ],
+   "steps": [
+    [
+     "YES: get written customer acceptance and go to final delivery.",
+     "হ্যাঁ: গ্রাহকের লিখিত গ্রহণ নিন, চূড়ান্ত delivery-তে যান।"
+    ],
+    [
+     "NO: record the exact issues.",
+     "না: সমস্যাগুলো ঠিক ঠিক লিখুন।"
+    ],
+    [
+     "Agreed-scope defect: fix free of charge, retest and demo again.",
+     "সম্মত কাজের ভুল হলে: বিনা খরচে ঠিক করুন, আবার test ও demo করুন।"
+    ],
+    [
+     "New scope: raise a Change Request (CR-NNN), assess effort, price and date.",
+     "নতুন কাজ হলে: Change Request (CR-NNN) খুলুন, পরিশ্রম, দাম ও তারিখ হিসাব করুন।"
+    ],
+    [
+     "Start extra work only after written approval. If rejected, record it and continue with the agreed scope.",
+     "লিখিত অনুমোদন ছাড়া বাড়তি কাজ শুরু করবেন না। না মানলে লিখে রাখুন এবং সম্মত কাজ চালিয়ে যান।"
+    ],
+    [
+     "If there is still no agreement, escalate: Project Manager to Managing Partner.",
+     "তবুও মতভেদ থাকলে escalate করুন: Project Manager থেকে Managing Partner।"
+    ]
+   ],
+   "output": [
+    "Customer acceptance, or approved/rejected Change Request",
+    "গ্রাহকের গ্রহণ, অথবা অনুমোদিত/বাতিল Change Request"
+   ],
+   "docs": [
+    "TPL-10 Change Request Form",
+    "TPL-12 UAT Sign-off"
+   ],
+   "approval": [
+    "A-03 for changes; A-07 client acceptance.",
+    "বদলের জন্য A-03; গ্রাহকের গ্রহণের জন্য A-07।"
+   ]
+  },
+  {
+   "num": 12,
+   "en": "Final Delivery / Production",
+   "bn": "চূড়ান্ত Delivery / Production",
+   "what": [
+    "Release the accepted work, train the customer and hand it over.",
+    "গৃহীত কাজ চালু করা, গ্রাহককে প্রশিক্ষণ দেওয়া এবং বুঝিয়ে দেওয়া।"
+   ],
+   "who": [
+    "Technical Lead approves release; Project Manager hands over; Customer Support trains",
+    "Technical Lead release অনুমোদন করবেন; Project Manager বুঝিয়ে দেবেন; Customer Support প্রশিক্ষণ দেবে"
+   ],
+   "steps": [
+    [
+     "Confirm the signed UAT acceptance.",
+     "স্বাক্ষরিত UAT গ্রহণ নিশ্চিত করুন।"
+    ],
+    [
+     "Confirm release approval, a verified backup, release notes and a rollback plan.",
+     "Release অনুমোদন, যাচাই করা backup, release note ও rollback plan নিশ্চিত করুন।"
+    ],
+    [
+     "Deploy the way the approved scope says. Not every project uses the same deployment method.",
+     "অনুমোদিত পরিধি অনুযায়ী deploy করুন। সব project-এ একই পদ্ধতি নয়।"
+    ],
+    [
+     "Do not place real test orders without customer consent [MCR: MDR-24].",
+     "গ্রাহকের সম্মতি ছাড়া আসল test order দেবেন না [MCR: MDR-24]।"
+    ],
+    [
+     "Share access and documents securely. No password in the handover document.",
+     "Access ও ডকুমেন্ট নিরাপদে দিন। Handover document-এ কোনো password নয়।"
+    ],
+    [
+     "Train staff if included, then get delivery confirmation and complete the handover.",
+     "চুক্তিতে থাকলে staff-কে প্রশিক্ষণ দিন, তারপর delivery নিশ্চিতকরণ নিয়ে handover শেষ করুন।"
+    ]
+   ],
+   "output": [
+    "Final Delivery and Handover Record",
+    "Final Delivery ও Handover Record"
+   ],
+   "docs": [
+    "TPL-13 Release Approval",
+    "TPL-14 Deployment Checklist",
+    "TPL-15 Customer Training Checklist",
+    "TPL-16 Handover Document"
+   ],
+   "approval": [
+    "A-06 release; A-08 handover.",
+    "A-06: release অনুমোদন; A-08: handover অনুমোদন।"
+   ]
+  },
+  {
+   "num": 13,
+   "en": "Invoice and Payment",
+   "bn": "Invoice ও Payment",
+   "what": [
+    "Raise the correct invoice, get it approved, send it and track payment.",
+    "সঠিক invoice বানানো, অনুমোদন নেওয়া, পাঠানো এবং payment অনুসরণ করা।"
+   ],
+   "who": [
+    "Finance & Administration [MCR]; Managing Partner approves",
+    "Finance & Administration [MCR]; Managing Partner অনুমোদন দেবেন"
+   ],
+   "steps": [
+    [
+     "Confirm the billing trigger: advance, milestone acceptance or billing date.",
+     "কেন invoice হচ্ছে তা নিশ্চিত করুন: advance, milestone গ্রহণ বা billing date।"
+    ],
+    [
+     "Match the quotation, agreement and payment milestone.",
+     "Quotation, agreement ও payment-এর ধাপ মিলিয়ে নিন।"
+    ],
+    [
+     "GST treatment and invoice format come from the Chartered Accountant [LGR]. Do not guess.",
+     "GST ও invoice-এর format Chartered Accountant ঠিক করবেন [LGR]। আন্দাজ করবেন না।"
+    ],
+    [
+     "Get approval (A-09), send through an official channel and record it in the invoice register.",
+     "অনুমোদন নিন (A-09), official মাধ্যমে পাঠান এবং invoice register-এ লিখুন।"
+    ],
+    [
+     "The person who raises an invoice does not record its payment.",
+     "যিনি invoice বানান তিনি payment লিখবেন না।"
+    ],
+    [
+     "Follow up overdue payment on the approved schedule [MCR]. Never stop a live restaurant's ordering without Managing Partner approval and a contract basis.",
+     "বকেয়া থাকলে অনুমোদিত সূচি [MCR] অনুযায়ী follow-up করুন। Managing Partner-এর অনুমোদন ও চুক্তির ভিত্তি ছাড়া চালু restaurant-এর order বন্ধ করবেন না।"
+    ]
+   ],
+   "output": [
+    "Invoice and Payment Record",
+    "Invoice ও Payment Record"
+   ],
+   "docs": [
+    "TPL-20 Invoice Checklist",
+    "Invoice register",
+    "Payment record"
+   ],
+   "approval": [
+    "A-09 invoice; A-10 refunds and credits.",
+    "A-09 invoice; A-10 refund ও credit।"
+   ]
+  },
+  {
+   "num": 14,
+   "en": "Customer Support",
+   "bn": "Customer Support",
+   "what": [
+    "Receive, record, prioritise and resolve customer issues.",
+    "গ্রাহকের সমস্যা নেওয়া, লিখে রাখা, গুরুত্ব ঠিক করা ও সমাধান করা।"
+   ],
+   "who": [
+    "Customer Support [MCR]; Technical Lead for escalations",
+    "Customer Support [MCR]; জটিল হলে Technical Lead"
+   ],
+   "steps": [
+    [
+     "Log every contact (phone, WhatsApp, email, in-app form) in one support log.",
+     "প্রতিটি যোগাযোগ (phone, WhatsApp, email, app form) একটি support log-এ লিখুন।"
+    ],
+    [
+     "Check the caller is an authorised contact. Never ask for OTP, PIN or password.",
+     "যোগাযোগকারী অনুমোদিত কি না যাচাই করুন। OTP, PIN বা password কখনো চাইবেন না।"
+    ],
+    [
+     "Classify: SEV-1 outlet cannot order or bill, suspected data breach, wrong payment; SEV-2 major function down with workaround; SEV-3 minor bug; SEV-4 request.",
+     "ভাগ করুন: SEV-1 order বা bill বন্ধ, data ফাঁসের সন্দেহ, ভুল payment; SEV-2 বড় অংশ বন্ধ কিন্তু বিকল্প আছে; SEV-3 ছোট bug; SEV-4 অনুরোধ।"
+    ],
+    [
+     "Assign an owner, investigate, resolve or escalate, and update the customer.",
+     "দায়িত্ব দিন, খুঁজে দেখুন, সমাধান বা escalate করুন, গ্রাহককে জানান।"
+    ],
+    [
+     "Report a suspected security issue the same day (SOP-21).",
+     "নিরাপত্তা সমস্যার সন্দেহ হলে সেদিনই জানান (SOP-21)।"
+    ],
+    [
+     "Confirm the fix with the customer, record the cause and close.",
+     "গ্রাহকের সঙ্গে সমাধান নিশ্চিত করুন, কারণ লিখে ticket বন্ধ করুন।"
+    ],
+    [
+     "No response-time target is approved yet [MCR: MDR-05]. Do not promise one.",
+     "কোনো response time এখনো অনুমোদিত নয় [MCR: MDR-05]। প্রতিশ্রুতি দেবেন না।"
+    ]
+   ],
+   "output": [
+    "Resolved and closed ticket",
+    "সমাধান হওয়া ও বন্ধ ticket"
+   ],
+   "docs": [
+    "TPL-17 Support Ticket",
+    "TPL-18 Incident Report (security)",
+    "SOP-14 complaint record"
+   ],
+   "approval": [
+    "Production data or configuration change: Technical Lead authorisation on the ticket.",
+    "Production data বা setting বদলাতে ticket-এ Technical Lead-এর অনুমতি।"
+   ]
+  },
+  {
+   "num": 15,
+   "en": "Feedback and Relationship Building",
+   "bn": "মতামত ও সম্পর্ক রক্ষা",
+   "what": [
+    "Collect feedback, review satisfaction and spot future needs.",
+    "মতামত নেওয়া, সন্তুষ্টি যাচাই করা এবং ভবিষ্যতের প্রয়োজন খোঁজা।"
+   ],
+   "who": [
+    "Customer Support and Sales & Business Development; Project Manager for complaints",
+    "Customer Support ও Sales & Business Development; অভিযোগে Project Manager"
+   ],
+   "steps": [
+    [
+     "Ask what works and what does not.",
+     "কী ভালো চলছে আর কী চলছে না জিজ্ঞেস করুন।"
+    ],
+    [
+     "Record feedback and agree improvement actions.",
+     "মতামত লিখুন এবং উন্নতির কাজ ঠিক করুন।"
+    ],
+    [
+     "Handle complaints by SOP-14; any refund or credit needs Managing Partner approval.",
+     "অভিযোগ SOP-14 অনুযায়ী দেখুন; refund বা credit-এ Managing Partner-এর অনুমোদন লাগবে।"
+    ],
+    [
+     "Record possible new business.",
+     "নতুন কাজের সম্ভাবনা লিখে রাখুন।"
+    ]
+   ],
+   "output": [
+    "Customer Feedback Record",
+    "Customer Feedback Record"
+   ],
+   "docs": [
+    "Customer Feedback Record [MCR: no template yet]",
+    "TPL-21 Meeting Minutes"
+   ],
+   "approval": [
+    "A-10 if money is involved.",
+    "টাকা জড়িত হলে A-10।"
+   ]
+  },
+  {
+   "num": 16,
+   "en": "Repeat / New Business",
+   "bn": "Repeat Business / নতুন সুযোগ",
+   "what": [
+    "Turn a new need into a new lead; otherwise keep the relationship.",
+    "নতুন প্রয়োজন থাকলে নতুন Lead বানানো; না থাকলে সম্পর্ক ধরে রাখা।"
+   ],
+   "who": [
+    "Sales & Business Development",
+    "Sales & Business Development"
+   ],
+   "steps": [
+    [
+     "YES: create a new lead or project opportunity and return to Pre-Sales.",
+     "হ্যাঁ: নতুন Lead বা project বানান, Pre-Sales-এ ফিরুন।"
+    ],
+    [
+     "NO: keep in touch and continue agreed support.",
+     "না: যোগাযোগ রাখুন এবং সম্মত support চালিয়ে যান।"
+    ],
+    [
+     "Renewal: prepare a renewal quotation (SOP-04, A-02).",
+     "Renewal হলে: renewal quotation বানান (SOP-04, A-02)।"
+    ],
+    [
+     "If the customer leaves: offboard by SOP-23 (export data, remove access, confirm in writing).",
+     "গ্রাহক চলে গেলে: SOP-23 অনুযায়ী offboarding (data export, access বন্ধ, লিখিত নিশ্চিতকরণ)।"
+    ]
+   ],
+   "output": [
+    "New lead, renewal, or recorded relationship status",
+    "নতুন Lead, renewal, অথবা সম্পর্কের লিখিত status"
+   ],
+   "docs": [
+    "TPL-01 Lead Information Form",
+    "TPL-25 Exit Checklist (on exit)"
+   ],
+   "approval": [
+    "A-17 for offboarding and data deletion [LGR].",
+    "Offboarding ও data মোছার জন্য A-17 [LGR]।"
+   ]
+  }
+ ],
+ "decisions": [
+  {
+   "key": "d_int",
+   "stage": 2,
+   "en": "Customer interested?",
+   "bn": "গ্রাহক কি আগ্রহী?",
+   "yes": [
+    "Pre-Sales; schedule a discussion",
+    "Pre-Sales; আলোচনার সময় ঠিক করা"
+   ],
+   "no": [
+    "Follow up or find new leads; record status and reason",
+    "Follow-up বা নতুন Lead; status ও কারণ লেখা"
+   ],
+   "proposed": false
+  },
+  {
+   "key": "d_clear",
+   "stage": 4,
+   "en": "Requirements clear?",
+   "bn": "চাহিদা কি পরিষ্কার?",
+   "yes": [
+    "Prepare the proposed solution",
+    "প্রস্তাবিত solution তৈরি"
+   ],
+   "no": [
+    "Ask questions, update CRD, reconfirm",
+    "প্রশ্ন, CRD সংশোধন, আবার নিশ্চিতকরণ"
+   ],
+   "proposed": true
+  },
+  {
+   "key": "d_price",
+   "stage": 6,
+   "en": "Customer agrees on price?",
+   "bn": "গ্রাহক কি দামে সম্মত?",
+   "yes": [
+    "Sales: formal quotation and agreement",
+    "Sales: আনুষ্ঠানিক quotation ও agreement"
+   ],
+   "no": [
+    "Negotiation",
+    "Negotiation"
+   ],
+   "proposed": false
+  },
+  {
+   "key": "d_deal",
+   "stage": 6,
+   "en": "Deal finalised?",
+   "bn": "Deal কি চূড়ান্ত?",
+   "yes": [
+    "Sales and formal documentation",
+    "Sales ও আনুষ্ঠানিক ডকুমেন্ট"
+   ],
+   "no": [
+    "Record outcome; follow up later or return to lead management",
+    "ফলাফল লেখা; পরে follow-up বা Lead তালিকায় ফেরা"
+   ],
+   "proposed": false
+  },
+  {
+   "key": "d_agree",
+   "stage": 7,
+   "en": "Agreement signed?",
+   "bn": "চুক্তি কি স্বাক্ষরিত?",
+   "yes": [
+    "Sales-to-Delivery handover, project owner, advance, then implementation",
+    "Handover, project owner, advance, তারপর কাজ শুরু"
+   ],
+   "no": [
+    "Follow up and resolve questions. Do not begin work.",
+    "Follow-up ও প্রশ্ন সমাধান। কাজ শুরু নয়।"
+   ],
+   "proposed": false
+  },
+  {
+   "key": "d_work",
+   "stage": 9,
+   "en": "Working correctly?",
+   "bn": "কাজ কি ঠিকভাবে চলছে?",
+   "yes": [
+    "Customer Demo",
+    "গ্রাহক Demo"
+   ],
+   "no": [
+    "Identify, fix and retest",
+    "ভুল খোঁজা, ঠিক করা, আবার test"
+   ],
+   "proposed": false
+  },
+  {
+   "key": "d_sat",
+   "stage": 11,
+   "en": "Customer satisfied?",
+   "bn": "গ্রাহক কি সন্তুষ্ট?",
+   "yes": [
+    "Acceptance, release approval, final delivery",
+    "গ্রহণ, release অনুমোদন, চূড়ান্ত delivery"
+   ],
+   "no": [
+    "Record issues; decide defect or new scope",
+    "সমস্যা লেখা; ভুল না নতুন কাজ তা ঠিক করা"
+   ],
+   "proposed": false
+  },
+  {
+   "key": "d_def",
+   "stage": 11,
+   "en": "Defect in agreed scope?",
+   "bn": "চুক্তির কাজে কি ভুল আছে?",
+   "yes": [
+    "Fix free of charge, retest, demo again",
+    "বিনা খরচে ঠিক করা, test, আবার demo"
+   ],
+   "no": [
+    "Change Request with effort, price and date",
+    "পরিশ্রম, দাম ও তারিখসহ Change Request"
+   ],
+   "proposed": true
+  },
+  {
+   "key": "d_cr",
+   "stage": 11,
+   "en": "Change approved in writing?",
+   "bn": "লিখিত অনুমোদন হয়েছে?",
+   "yes": [
+    "Update CRD and plan, implement, test, demo again",
+    "CRD ও plan update, কাজ, test, আবার demo"
+   ],
+   "no": [
+    "Record the rejection; keep the agreed scope and confirm acceptance again",
+    "বাতিল লিখে রাখা; সম্মত কাজ রেখে আবার গ্রহণ যাচাই"
+   ],
+   "proposed": true
+  },
+  {
+   "key": "d_new",
+   "stage": 16,
+   "en": "New requirement?",
+   "bn": "নতুন চাহিদা আছে কি?",
+   "yes": [
+    "New lead, then Pre-Sales",
+    "নতুন Lead, তারপর Pre-Sales"
+   ],
+   "no": [
+    "Keep the relationship; continue support",
+    "সম্পর্ক রাখা; support চালু রাখা"
+   ],
+   "proposed": true
+  }
+ ]
+}

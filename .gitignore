@@ -1,0 +1,6 @@
+node_modules/
+web/dist/
+salesman-portal/dist/
+customer-portal/dist/
+var/
+.env
