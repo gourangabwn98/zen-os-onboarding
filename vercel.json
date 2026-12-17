@@ -5,7 +5,7 @@
   "buildCommand": "node scripts/build-vercel.mjs",
   "outputDirectory": "vercel-dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://zen-os-api.onrender.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://zen-os-onboarding-2.onrender.com/api/:path*" },
     { "source": "/sales", "destination": "/sales/index.html" },
     { "source": "/sales/:path*", "destination": "/sales/index.html" },
     { "source": "/customer", "destination": "/customer/index.html" },
