@@ -1,0 +1,53 @@
+# Render Blueprint: the Zen OS backend API (Docker). Frontends are on Vercel and reach this through /api rewrites.
+# Values marked sync: false are secrets/addresses you type into the Render dashboard; they are never stored in Git.
+services:
+  - type: web
+    name: zen-os-api
+    runtime: docker
+    plan: free            # free instances sleep after ~15 minutes idle and have 512 MB RAM (PDF printing may need a paid plan)
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI          # MongoDB Atlas connection string
+        sync: false
+      - key: MONGODB_DB
+        value: ezentix
+      - key: PUBLIC_URL           # your Vercel address, e.g. https://zen-os-onboarding.vercel.app
+        sync: false
+      - key: SECURE_COOKIE
+        value: "true"
+      - key: TRUST_PROXY          # Vercel rewrite + Render load balancer
+        value: "2"
+      - key: CHROME_PATH
+        value: /usr/bin/chromium
+      - key: STORAGE_DRIVER       # "local" files are lost on every redeploy on Render; use s3 for real customer files
+        value: local
+      - key: COMMS_TEST_MODE      # keep "true" until providers are configured and tested
+        value: "true"
+      - key: COMMS_TEST_RECIPIENTS
+        sync: false
+      - key: SUPPORT_CONTACT
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false

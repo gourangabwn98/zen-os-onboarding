@@ -9,7 +9,8 @@ export const config = {
   mongoDb: env.MONGODB_DB || 'ezentix',
   sessionHours: Number(env.SESSION_HOURS || 12),
   secureCookie: env.SECURE_COOKIE ? env.SECURE_COOKIE === 'true' : isProd,
-  trustProxy: env.TRUST_PROXY === 'true',
+  /** Number of proxies in front (e.g. 2 = Vercel rewrite + Render load balancer). 'true' means 1. */
+  trustProxy: env.TRUST_PROXY === 'true' ? 1 : Number(env.TRUST_PROXY) > 0 ? Number(env.TRUST_PROXY) : 0,
   storage: (env.STORAGE_DRIVER || 'local') as 'local' | 's3',
   uploadDir: env.UPLOAD_DIR || './var/uploads',
   s3: { bucket: env.S3_BUCKET || '', region: env.S3_REGION || 'ap-south-1', endpoint: env.S3_ENDPOINT || undefined, forcePathStyle: env.S3_FORCE_PATH_STYLE === 'true' },

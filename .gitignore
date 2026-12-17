@@ -4,3 +4,5 @@ salesman-portal/dist/
 customer-portal/dist/
 var/
 .env
+vercel-dist/
+.vercel/

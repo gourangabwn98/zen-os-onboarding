@@ -1,0 +1,10 @@
+node_modules
+var
+.env
+.git
+**/dist
+web/src
+salesman-portal
+customer-portal
+tests
+docs
