@@ -1,16 +1,20 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { lazyPage } from '../../shared/swr';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, useLoad } from './api';
 import { usePrefs, useT, type Key } from './i18n';
-import { AccountContext, ErrorBox, LangSwitch, useAction, type Account } from './ui';
+import { AccountContext, ErrorBox, LangSwitch, Loading, useAction, type Account } from './ui';
 import { Home } from './pages/Home';
-import { Project } from './pages/Project';
-import { Requirements } from './pages/Requirements';
-import { Documents } from './pages/Documents';
-import { Proposals } from './pages/Proposals';
-import { Billing } from './pages/Billing';
-import { Support, TicketView } from './pages/Support';
-import { Profile } from './pages/Profile';
+/* Pages other than Home are downloaded when first opened (smaller first load). */
+const page = lazyPage;
+const Project = page(() => import('./pages/Project'), 'Project');
+const Requirements = page(() => import('./pages/Requirements'), 'Requirements');
+const Documents = page(() => import('./pages/Documents'), 'Documents');
+const Proposals = page(() => import('./pages/Proposals'), 'Proposals');
+const Billing = page(() => import('./pages/Billing'), 'Billing');
+const Support = page(() => import('./pages/Support'), 'Support');
+const TicketView = page(() => import('./pages/Support'), 'TicketView');
+const Profile = page(() => import('./pages/Profile'), 'Profile');
 
 const Brand = ({ light }: { light?: boolean }) => {
   const { t } = useT();
@@ -71,7 +75,7 @@ function Shell({ account, signOut }: { account: Account; signOut(): void }) {
   const { t } = useT();
   const loc = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
-  const notes = useLoad('/c/notifications');
+  const notes = useLoad('/c/notifications', { cache: true });
   return <AccountContext.Provider value={account}>
     <div className="shell">
       <nav className="side" aria-label="Main">
@@ -86,7 +90,7 @@ function Shell({ account, signOut }: { account: Account; signOut(): void }) {
           <NavLink to="/" className="btn ghost" aria-label={t('common.notifications')} style={{ position: 'relative', minWidth: 48 }}>🔔{notes.data?.unread ? <span className="dot">{notes.data.unread}</span> : null}</NavLink>
           <LangSwitch /></div></header>
         <main>
-          <Routes>
+          <Suspense fallback={<Loading />}><Routes>
             <Route path="/" element={<Home notifications={notes} />} />
             <Route path="/project" element={<Project />} />
             <Route path="/requirements" element={<Requirements />} />
@@ -98,7 +102,7 @@ function Shell({ account, signOut }: { account: Account; signOut(): void }) {
             <Route path="/profile" element={<Profile onSignOut={signOut} />} />
             <Route path="/more" element={<More />} />
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          </Routes></Suspense>
         </main>
         <nav className="bottom" aria-label="Main">{MOBILE.map(([to, ic, k]) => <NavLink key={to} to={to} end={to === '/'}><span className="ic" aria-hidden>{ic}</span>{t(k)}</NavLink>)}</nav>
       </div>

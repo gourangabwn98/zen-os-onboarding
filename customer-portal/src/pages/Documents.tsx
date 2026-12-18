@@ -8,7 +8,7 @@ import { Card, Empty, Loading, Uploader, when } from '../ui';
 const CATS = DOC_CATEGORIES.map((c) => [c[0], c[1]] as const);
 export function Documents() {
   const { t, tl } = useT();
-  const { data, error, reload } = useLoad('/c/documents');
+  const { data, error, reload } = useLoad('/c/documents', { cache: true });
   const [cat, setCat] = useState('all');
   const [upCat, setUpCat] = useState('other');
   if (!data) return <Loading error={error} onRetry={reload} />;

@@ -99,6 +99,14 @@ export async function find<T = any>(table: string, filter: Filter<any> = {}, opt
   return (await cur.toArray()) as T[];
 }
 export async function count(table: string, filter: Filter<any> = {}) { return (await col(table)).countDocuments(filter); }
+/**
+ * Counts per value of `field` in one query (instead of one count per value). Same numbers as
+ * count(table, { ...filter, [field]: value }) for each value; values with no match are absent (read them as 0).
+ */
+export async function countBy(table: string, field: string, filter: Filter<any> = {}): Promise<Map<unknown, number>> {
+  const rows = await (await col(table)).aggregate([{ $match: filter }, { $group: { _id: `$${field}`, n: { $sum: 1 } } }]).toArray();
+  return new Map(rows.map((r) => [r._id, r.n as number]));
+}
 export async function byId<T = any>(table: string, id: unknown): Promise<T | undefined> { return one<T>(table, { id: Number(id) }); }
 export async function distinct(table: string, field: string, filter: Filter<any> = {}) { return (await col(table)).distinct(field, filter); }
 

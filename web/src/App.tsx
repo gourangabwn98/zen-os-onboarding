@@ -1,17 +1,35 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { lazyPage } from '../../shared/swr';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
-import { api, AuthContext, ErrorBox, LangToggle, useAction, useLoad, useT, type Me, type Person } from './ui';
+import { api, AuthContext, ErrorBox, LangToggle, Loading, useAction, useLoad, useT, type Me, type Person } from './ui';
 import { labelOf, ROLES } from '../../shared/core';
-import { Dashboard, Reports } from './pages/dashboard';
-import { Customer, Customers, Followups, NewLead } from './pages/customers';
-import { Visit } from './pages/visit';
-import { Crd, Invoice, Invoices, Quotation } from './pages/documents';
-import { Project, Projects } from './pages/projects';
-import { Approvals, Notifications, Ticket, Tickets } from './pages/ops';
-import { AuditLog, Employee, Employees, Roles } from './pages/admin';
-import { Process } from './pages/process';
-import { SalesTeam, SalesVisit } from './pages/salesteam';
-import { CommunicationCenter } from './pages/customerportal';
+import { Dashboard } from './pages/dashboard';
+/* Pages other than the dashboard are downloaded when first opened (smaller first load). */
+const page = lazyPage;
+const Reports = page(() => import('./pages/dashboard'), 'Reports');
+const Customer = page(() => import('./pages/customers'), 'Customer');
+const Customers = page(() => import('./pages/customers'), 'Customers');
+const Followups = page(() => import('./pages/customers'), 'Followups');
+const NewLead = page(() => import('./pages/customers'), 'NewLead');
+const Visit = page(() => import('./pages/visit'), 'Visit');
+const Crd = page(() => import('./pages/documents'), 'Crd');
+const Invoice = page(() => import('./pages/documents'), 'Invoice');
+const Invoices = page(() => import('./pages/documents'), 'Invoices');
+const Quotation = page(() => import('./pages/documents'), 'Quotation');
+const Project = page(() => import('./pages/projects'), 'Project');
+const Projects = page(() => import('./pages/projects'), 'Projects');
+const Approvals = page(() => import('./pages/ops'), 'Approvals');
+const Notifications = page(() => import('./pages/ops'), 'Notifications');
+const Ticket = page(() => import('./pages/ops'), 'Ticket');
+const Tickets = page(() => import('./pages/ops'), 'Tickets');
+const AuditLog = page(() => import('./pages/admin'), 'AuditLog');
+const Employee = page(() => import('./pages/admin'), 'Employee');
+const Employees = page(() => import('./pages/admin'), 'Employees');
+const Roles = page(() => import('./pages/admin'), 'Roles');
+const Process = page(() => import('./pages/process'), 'Process');
+const SalesTeam = page(() => import('./pages/salesteam'), 'SalesTeam');
+const SalesVisit = page(() => import('./pages/salesteam'), 'SalesVisit');
+const CommunicationCenter = page(() => import('./pages/customerportal'), 'CommunicationCenter');
 
 function AuthShell({ children }: { children: ReactNode }) {
   return <div className="login"><header><LangToggle /></header><main>{children}</main></div>;
@@ -75,8 +93,8 @@ function Shell({ me, signOut }: { me: Me; signOut(): void }) {
   const t = useT();
   const location = useLocation();
   const [menu, setMenu] = useState(false);
-  const { data: people } = useLoad<Person[]>('/directory');
-  const notes = useLoad('/notifications');
+  const { data: people } = useLoad<Person[]>('/directory', { cache: true });
+  const notes = useLoad('/notifications/unread', { cache: true }); // count only: the badge does not need the list
   useEffect(() => { setMenu(false); notes.reload(); window.scrollTo(0, 0); }, [location.pathname]); // eslint-disable-line
   const can = (p?: string) => !p || me.permissions.includes(p);
   const nav: [string, [string, string, string?, number?][]][] = [
@@ -101,7 +119,7 @@ function Shell({ me, signOut }: { me: Me; signOut(): void }) {
             <LangToggle />
           </header>
           <main>
-            <Routes>
+            <Suspense fallback={<Loading />}><Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/customers" element={<Customers />} />
               <Route path="/customers/new" element={<NewLead />} />
@@ -128,7 +146,7 @@ function Shell({ me, signOut }: { me: Me; signOut(): void }) {
               <Route path="/roles" element={<Roles />} />
               <Route path="/audit" element={<AuditLog />} />
               <Route path="*" element={<p>{t('Page not found.', 'Page পাওয়া যায়নি।')}</p>} />
-            </Routes>
+            </Routes></Suspense>
           </main>
         </div>
       </div>

@@ -1,11 +1,17 @@
 /** Calls the shared backend. Same session cookie and anti-forgery header as the Admin Panel. */
-import { useCallback, useEffect, useState } from 'react';
+import { clearLoadCache, dedupe, useCachedLoad, type LoadOptions } from '../../shared/swr';
+export { clearLoadCache };
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, public text: { en: string; bn: string }, public details?: any) { super(text.en); }
 }
 
 export async function api<T = any>(path: string, body?: unknown, method?: string): Promise<T> {
+  // Identical GET requests made at the same moment share one network request.
+  if (body === undefined && (!method || method === 'GET')) return dedupe(path, () => send<T>(path));
+  return send<T>(path, body, method);
+}
+async function send<T>(path: string, body?: unknown, method?: string): Promise<T> {
   const isForm = body instanceof FormData;
   let r: Response;
   try {
@@ -19,30 +25,20 @@ export async function api<T = any>(path: string, body?: unknown, method?: string
   }
   const json = await r.json().catch(() => null);
   if (!r.ok) {
-    if (r.status === 401 && path !== '/auth/login' && path !== '/auth/me') window.dispatchEvent(new Event('ezx-signed-out'));
+    if (r.status === 401 && path !== '/auth/login' && path !== '/auth/me') { clearLoadCache(); window.dispatchEvent(new Event('ezx-signed-out')); }
     throw new ApiError(r.status, json?.error ?? 'error', json?.message ?? { en: `Request failed (${r.status})`, bn: `অনুরোধ ব্যর্থ (${r.status})` }, json?.details);
   }
+  // A new sign-in or a sign-out starts with an empty cache, so nobody sees the previous user's data.
+  if (/\/auth\/(login|logout)$/.test(path)) clearLoadCache();
   return json as T;
 }
 
-/** Loads data. refreshOnShow reloads when the app comes back to the foreground (not used on forms with unsaved input). */
-export function useLoad<T = any>(path: string | null, { refreshOnShow = true } = {}) {
-  const [state, set] = useState<{ path: string | null; data?: T; error?: ApiError }>({ path: null });
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (!path) return;
-    let live = true;
-    api<T>(path).then((data) => live && set({ path, data })).catch((error) => live && set((s) => ({ path, data: s.path === path ? s.data : undefined, error })));
-    return () => { live = false; };
-  }, [path, tick]);
-  // Refresh when the salesperson comes back to the app (e.g. after a phone call).
-  useEffect(() => {
-    if (!refreshOnShow) return;
-    const onShow = () => { if (document.visibilityState === 'visible') setTick((n) => n + 1); };
-    document.addEventListener('visibilitychange', onShow);
-    return () => document.removeEventListener('visibilitychange', onShow);
-  }, [refreshOnShow]);
-  return { data: state.path === path ? state.data : undefined, error: state.path === path ? state.error : undefined, reload: useCallback(() => setTick((n) => n + 1), []) };
+/**
+ * Loads data. cache: true shows the last data instantly on a revisit and refreshes it in the background (read-only
+ * screens only). refreshOnShow reloads when the app comes back to the foreground (not used on forms with unsaved input).
+ */
+export function useLoad<T = any>(path: string | null, { refreshOnShow = true, cache = false, keepPrevious = false }: LoadOptions = {}) {
+  return useCachedLoad<T, ApiError>(path, (p) => api<T>(p), { refreshOnShow, cache, keepPrevious });
 }
 
 /** Shrinks a phone photo to at most 1600 px as JPEG before upload (saves mobile data). Falls back to the original. */

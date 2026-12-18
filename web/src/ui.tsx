@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { isVisible, labelOf, type Field, type L, type Opt } from '../../shared/core';
+import { clearLoadCache, dedupe, useCachedLoad, type LoadOptions } from '../../shared/swr';
 
 /* ---------- preferences (per browser, only a convenience) ---------- */
 export type Lang = 'en' | 'bn';
@@ -42,6 +43,11 @@ export class ApiError extends Error {
   constructor(public status: number, public code: string, public text: { en: string; bn: string }, public details?: any) { super(text.en); }
 }
 export async function api<T = any>(path: string, body?: unknown, method?: string): Promise<T> {
+  // Identical GET requests made at the same moment share one network request.
+  if (body === undefined && (!method || method === 'GET')) return dedupe(path, () => send<T>(path));
+  return send<T>(path, body, method);
+}
+async function send<T>(path: string, body?: unknown, method?: string): Promise<T> {
   const isForm = body instanceof FormData;
   let r: Response;
   try {
@@ -55,21 +61,16 @@ export async function api<T = any>(path: string, body?: unknown, method?: string
   }
   const json = await r.json().catch(() => null);
   if (!r.ok) {
-    if (r.status === 401 && path !== '/auth/login' && path !== '/auth/me') window.dispatchEvent(new Event('ezx-signed-out'));
+    if (r.status === 401 && path !== '/auth/login' && path !== '/auth/me') { clearLoadCache(); window.dispatchEvent(new Event('ezx-signed-out')); }
     throw new ApiError(r.status, json?.error ?? 'error', json?.message ?? { en: `Request failed (${r.status})`, bn: `অনুরোধ ব্যর্থ (${r.status})` }, json?.details);
   }
+  // A new sign-in or a sign-out starts with an empty cache, so nobody sees the previous user's data.
+  if (/\/auth\/(login|logout)$/.test(path)) clearLoadCache();
   return json as T;
 }
-export function useLoad<T = any>(path: string | null) {
-  const [state, set] = useState<{ path: string | null; data?: T; error?: ApiError }>({ path: null });
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (!path) return;
-    let live = true;
-    api<T>(path).then((data) => live && set({ path, data })).catch((error) => live && set({ path, error }));
-    return () => { live = false; };
-  }, [path, tick]);
-  return { data: state.path === path ? state.data : undefined, error: state.path === path ? state.error : undefined, reload: useCallback(() => setTick((n) => n + 1), []) };
+/** Loads data. { cache: true } (read-only screens only) shows the last data instantly on a revisit and refreshes it in the background. */
+export function useLoad<T = any>(path: string | null, opts: LoadOptions = {}) {
+  return useCachedLoad<T, ApiError>(path, (p) => api<T>(p), opts);
 }
 export function ErrorBox({ error }: { error?: ApiError | null }) {
   const t = useT();
@@ -78,7 +79,7 @@ export function ErrorBox({ error }: { error?: ApiError | null }) {
 }
 export function Loading({ error }: { error?: ApiError }) {
   const t = useT();
-  return error ? <ErrorBox error={error} /> : <p className="muted">{t('Loading…', 'আসছে…')}</p>;
+  return error ? <ErrorBox error={error} /> : <div aria-busy="true" aria-label={t('Loading…', 'আসছে…')}><div className="skeleton" /><div className="skeleton" /><div className="skeleton short" /></div>;
 }
 /** Runs an action, shows its error, and prevents a double click from doing it twice. */
 export function useAction() {

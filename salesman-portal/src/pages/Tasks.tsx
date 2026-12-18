@@ -3,6 +3,7 @@
  * "Today" holds anything urgent, due today or overdue that is the salesperson's own job. Waiting tasks say who
  * the customer is waiting for and, when the salesperson cannot act, exactly why.
  */
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { TASK_CATEGORIES, TASK_CATEGORY_LABEL, type TaskCategory } from '../../../shared/lifecycle';
 import { TaskCard } from '../actions';
@@ -15,16 +16,16 @@ const L2 = (en: string, bn: string) => [en, bn] as const;
 export function Tasks() {
   const { tl } = useT();
   const [params, setParams] = useSearchParams();
-  const { data: d, error, reload } = useLoad('/sp/tasks');
-  if (!d) return <><h1>{tl(L2('Tasks', 'কাজ'))}</h1><Loading error={error} onRetry={reload} /></>;
-  const tasks: any[] = d.tasks;
-  // A task due today shows under "Today" only, so nothing is listed twice.
-  const inCat = (c: TaskCategory) => (c === 'today' ? tasks.filter((t) => t.today) : tasks.filter((t) => t.action.category === c && !t.today));
-  const counts = Object.fromEntries(TASK_CATEGORIES.map((c) => [c, inCat(c).length])) as Record<TaskCategory, number>;
-  const cats = TASK_CATEGORIES.filter((c) => c === 'today' || counts[c] > 0);
   const sel = (params.get('cat') as TaskCategory) ?? 'today';
+  const [limit, setLimit] = useState(30);
+  useEffect(() => setLimit(30), [sel]);
+  // Only the chosen category is downloaded (30 at a time); the server sends the counts for every tab.
+  const { data: d, error, reload } = useLoad(`/sp/tasks?cat=${(TASK_CATEGORIES as readonly string[]).includes(sel) ? sel : 'today'}&limit=${limit}`, { cache: true, keepPrevious: limit > 30 });
+  if (!d) return <><h1>{tl(L2('Tasks', 'কাজ'))}</h1><Loading error={error} onRetry={reload} /></>;
+  const counts = d.counts as Record<TaskCategory, number>;
+  const cats = TASK_CATEGORIES.filter((c) => c === 'today' || counts[c] > 0);
   const cat = cats.includes(sel) ? sel : 'today';
-  const list = inCat(cat);
+  const list: any[] = d.tasks;
   const mine = list.filter((t) => t.action.owner === 'me');
   const waiting = list.filter((t) => t.action.owner !== 'me');
   return (
@@ -41,6 +42,7 @@ export function Tasks() {
           <h3>{tl(L2('Waiting for someone else', 'অন্য কারো অপেক্ষায়'))}</h3>
           <ul className="list">{waiting.map((t) => <TaskCard key={t.customer.id} item={t} today={d.today} onDone={reload} />)}</ul>
         </>}
+        {list.length < d.total && <button type="button" className="block" onClick={() => setLimit(limit + 30)}>{tl(L2(`Load more (${d.total - list.length} more)`, `আরও দেখুন (আরও ${d.total - list.length}টি)`))}</button>}
       </>}
     </>
   );

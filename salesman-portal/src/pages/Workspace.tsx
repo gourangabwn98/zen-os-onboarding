@@ -30,7 +30,7 @@ export function Workspace() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') ?? 'overview';
-  const { data: d, error, reload } = useLoad(`/sp/customers/${id}/workspace`);
+  const { data: d, error, reload } = useLoad(`/sp/customers/${id}/workspace`, { cache: true });
   const [sheet, setSheet] = useState<null | 'log' | 'help'>(null);
   const visit = useStartVisit();
   const me = useMe();

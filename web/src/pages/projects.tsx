@@ -11,7 +11,7 @@ const Progress = ({ value }: { value: number }) => {
 
 export function Projects() {
   const t = useT();
-  const { data, error } = useLoad<any[]>('/projects');
+  const { data, error } = useLoad<any[]>('/projects', { cache: true });
   return (
     <Page title={t('Projects', 'Project')} sub={t('A project is created from an approved agreement.', 'অনুমোদিত agreement থেকে project তৈরি হয়।')}>
       <Card>{!data ? <Loading error={error} /> : <Table rows={data} to={(p) => `/projects/${p.id}`} columns={[{ head: 'Code', cell: (p) => <b>{p.code}</b> }, { head: t('Restaurant', 'Restaurant'), cell: (p) => p.restaurant_name }, { head: t('Stage', 'ধাপ'), cell: (p) => <Badge value={p.stage} options={PROJECT_STAGES} /> }, { head: 'PM', cell: (p) => p.pm_name }, { head: t('Target', 'লক্ষ্য'), cell: (p) => day(p.target_date) }, { head: t('Progress', 'অগ্রগতি'), cell: (p) => <Progress value={p.progress} /> }]} />}</Card>

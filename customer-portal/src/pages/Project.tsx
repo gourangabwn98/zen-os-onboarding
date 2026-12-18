@@ -4,7 +4,7 @@ import { Card, Empty, Loading, Progress, day } from '../ui';
 
 export function Project() {
   const { t, tl } = useT();
-  const { data: d, error, reload } = useLoad('/c/project');
+  const { data: d, error, reload } = useLoad('/c/project', { cache: true });
   if (!d) return <Loading error={error} onRetry={reload} />;
   const who = (w: string) => (w === 'customer' ? ['badge warn', '👤'] : w === 'team' ? ['badge', '⚙️'] : ['badge violet', '🤝']);
   return <div className="fade">

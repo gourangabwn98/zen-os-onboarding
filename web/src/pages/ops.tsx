@@ -9,7 +9,7 @@ const target = (a: any) => (a.entity_type === 'crd' ? `/crds/${a.entity_id}` : a
 export function Approvals() {
   const t = useT();
   const [status, setStatus] = useState('pending');
-  const { data, error, reload } = useLoad<any[]>(`/approvals?status=${status}`);
+  const { data, error, reload } = useLoad<any[]>(`/approvals?status=${status}`, { cache: true });
   return (
     <Page title={t('Approvals', 'অনুমোদন')} sub={t('No gate can be skipped. You cannot approve your own request.', 'কোনো ধাপ বাদ দেওয়া যায় না। নিজের অনুরোধ নিজে অনুমোদন করা যায় না।')}>
       <div className="actions" style={{ marginBottom: 10 }}><div className="seg">{[['pending', t('Waiting', 'অপেক্ষায়')], ['approved', t('Approved', 'অনুমোদিত')], ['rejected', t('Rejected', 'বাতিল')]].map(([k, l]) => <button type="button" key={k} aria-pressed={status === k} onClick={() => setStatus(k)}>{l}</button>)}</div></div>
@@ -32,7 +32,7 @@ export function Approvals() {
 
 export function Tickets() {
   const t = useT();
-  const { data, error } = useLoad<any[]>('/tickets');
+  const { data, error } = useLoad<any[]>('/tickets', { cache: true });
   return (
     <Page title={t('Support tickets', 'Support ticket')} sub={t('Create a ticket from the customer page.', 'গ্রাহকের page থেকে ticket বানান।')}>
       <Card>{!data ? <Loading error={error} /> : <Table rows={data} to={(x) => `/tickets/${x.id}`} columns={[{ head: t('Title', 'শিরোনাম'), cell: (x) => `#${x.id} ${x.title}` }, { head: t('Customer', 'গ্রাহক'), cell: (x) => x.restaurant_name }, { head: t('Priority', 'গুরুত্ব'), cell: (x) => <Badge value={x.priority} options={PRIORITY} /> }, { head: t('Status', 'অবস্থা'), cell: (x) => <Badge value={x.status} options={TICKET_STATUS} /> }, { head: t('Assigned', 'দায়িত্বে'), cell: (x) => x.assigned_name }, { head: t('Due', 'তারিখ'), cell: (x) => day(x.due_date) }]} />}</Card>
@@ -63,7 +63,7 @@ export function Notifications({ onRead }: { onRead(): void }) {
   const t = useT();
   const { lang } = usePrefs();
   const navigate = useNavigate();
-  const { data, error, reload } = useLoad('/notifications');
+  const { data, error, reload } = useLoad('/notifications', { cache: true });
   const read = async (id?: number) => { await api('/notifications/read', id ? { id } : {}); reload(); onRead(); };
   return (
     <Page title={t('Notifications', 'Notification')} actions={data?.unread > 0 && <Btn onClick={() => read()}>{t('Mark all read', 'সব পড়া হয়েছে')}</Btn>} sub={t('Shown inside the app only. Email and WhatsApp are not connected.', 'শুধু app-এর ভেতরে দেখা যায়। Email ও WhatsApp যুক্ত নেই।')}>

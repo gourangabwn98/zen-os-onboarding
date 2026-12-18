@@ -14,7 +14,7 @@ const METRICS = [
 
 export function Performance() {
   const { tl } = useT();
-  const { data: d, error, reload } = useLoad('/sp/performance');
+  const { data: d, error, reload } = useLoad('/sp/performance', { cache: true });
   if (!d) return <><h1>{tl(L2('My performance', 'আমার কাজের হিসাব'))}</h1><Loading error={error} onRetry={reload} /></>;
   const label = (s: string) => new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   return (

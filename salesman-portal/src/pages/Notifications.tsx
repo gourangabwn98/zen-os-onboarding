@@ -14,7 +14,7 @@ export const portalLink = (link: string) => /^\/customers\/\d+/.exec(link)?.[0] 
 export function Notifications() {
   const { tl, lang } = useT();
   const nav = useNavigate();
-  const { data, error, reload } = useLoad('/notifications');
+  const { data, error, reload } = useLoad('/notifications', { cache: true });
   const changed = () => { reload(); window.dispatchEvent(new Event('ezx-notes-changed')); };
   const open = async (n: any) => {
     if (!n.read_at) await api('/notifications/read', { id: n.id }).catch(() => {});

@@ -1,5 +1,6 @@
 import express, { type ErrorRequestHandler, type RequestHandler } from 'express';
 import helmet from 'helmet';
+import compression from 'compression';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { config } from './config';
@@ -23,9 +24,16 @@ import { commsAdmin } from './routes/commsadmin';
 import { projectDocs } from './routes/projectdocs';
 import { whatsappWebhook } from './comms';
 
+/** Built files under assets/ have a content hash in their name, so browsers may keep them for a year. HTML is always re-checked. */
+const cacheHeaders = (res: express.Response, path: string) => {
+  res.setHeader('Cache-Control', /[\\/]assets[\\/]/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache');
+};
+
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  // gzip / deflate for JSON and static files (responses under 1 KB are left alone). Files are streamed, so downloads stay compatible.
+  app.use(compression({ threshold: 1024 }));
   if (config.trustProxy) app.set('trust proxy', config.trustProxy);
   app.use(helmet({
     contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:'], fontSrc: ["'self'"], connectSrc: ["'self'"], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: config.secureCookie ? [] : null } },
@@ -66,21 +74,21 @@ export function createApp() {
   // Salesman Portal (separate frontend, same API and session) at /sales
   const portal = fileURLToPath(new URL('../salesman-portal/dist', import.meta.url));
   if (existsSync(portal)) {
-    app.use('/sales', express.static(portal, { index: false }));
-    app.get(['/sales', '/sales/*'], (_req, res) => res.sendFile(portal + '/index.html'));
+    app.use('/sales', express.static(portal, { index: false, setHeaders: cacheHeaders }));
+    app.get(['/sales', '/sales/*'], (_req, res) => res.sendFile(portal + '/index.html', { headers: { 'Cache-Control': 'no-cache' } }));
   }
 
   // Customer Portal (separate frontend, same API) at /customer
   const customer = fileURLToPath(new URL('../customer-portal/dist', import.meta.url));
   if (existsSync(customer)) {
-    app.use('/customer', express.static(customer, { index: false }));
-    app.get(['/customer', '/customer/*'], (_req, res) => res.sendFile(customer + '/index.html'));
+    app.use('/customer', express.static(customer, { index: false, setHeaders: cacheHeaders }));
+    app.get(['/customer', '/customer/*'], (_req, res) => res.sendFile(customer + '/index.html', { headers: { 'Cache-Control': 'no-cache' } }));
   }
 
   const dist = fileURLToPath(new URL('../web/dist', import.meta.url));
   if (existsSync(dist)) {
-    app.use(express.static(dist, { index: false }));
-    app.get('*', (_req, res) => res.sendFile(dist + '/index.html'));
+    app.use(express.static(dist, { index: false, setHeaders: cacheHeaders }));
+    app.get('*', (_req, res) => res.sendFile(dist + '/index.html', { headers: { 'Cache-Control': 'no-cache' } }));
   }
 
   const onError: ErrorRequestHandler = (err, _req, res, _next) => {

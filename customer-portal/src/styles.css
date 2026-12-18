@@ -159,3 +159,9 @@ main { padding: 16px; padding-bottom: calc(var(--nav) + 28px + env(safe-area-ins
 .empty { text-align: center; padding: 26px 10px; color: var(--muted); } .empty .ic { font-size: 2rem; display: block; margin-bottom: 6px; }
 .fade { animation: fade .35s ease both; } @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Loading skeletons (shown while data or a page's code is downloading) */
+.skeleton { height: 72px; border-radius: 14px; margin: 12px 0; background: linear-gradient(90deg, rgba(127,127,127,.10), rgba(127,127,127,.18), rgba(127,127,127,.10)); background-size: 200% 100%; animation: ezx-shimmer 1.2s infinite; }
+.skeleton.short { width: 60%; height: 48px; }
+@keyframes ezx-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

@@ -27,7 +27,7 @@ export function Customers() {
   const q = useDebounced(search);
   const [limit, setLimit] = useState(20);
   useEffect(() => setLimit(20), [kind, q]);
-  const { data, error, reload } = useLoad<any>(`/sp/my-customers?kind=${kind}&search=${encodeURIComponent(q)}&limit=${limit}`);
+  const { data, error, reload } = useLoad<any>(`/sp/my-customers?kind=${kind}&search=${encodeURIComponent(q)}&limit=${limit}`, { cache: true });
   const tabs: [string, readonly [string, string]][] = [['all', L2('All', 'সব')], ['lead', L2('Leads', 'Lead')], ['customer', L2('Customers', 'গ্রাহক')], ['lost', L2('Lost', 'হাতছাড়া')]];
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   return (
@@ -132,7 +132,7 @@ export function PickCustomer() {
   const { tl } = useT();
   const [search, setSearch] = useState('');
   const q = useDebounced(search);
-  const { data, error, reload } = useLoad<any[]>(`/sp/customers?search=${encodeURIComponent(q)}`);
+  const { data, error, reload } = useLoad<any[]>(`/sp/customers?search=${encodeURIComponent(q)}`, { cache: true });
   const visit = useStartVisit();
   return (
     <>

@@ -22,7 +22,7 @@ function Respond({ path, onDone }: { path: string; onDone(): void }) {
 
 export function Proposals() {
   const { t, tl, lang } = useT();
-  const { data, error, reload } = useLoad('/c/proposals');
+  const { data, error, reload } = useLoad('/c/proposals', { cache: true });
   if (!data) return <Loading error={error} onRetry={reload} />;
   const decided = (r: any) => r && <div className="alert info">✔ {t('prop.responded')}: <b>{r.decision}</b> · {when(r.created_at)}{r.note ? ` — ${r.note}` : ''}</div>;
   return <div className="fade">

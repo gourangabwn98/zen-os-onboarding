@@ -154,3 +154,9 @@ tbody tr { transition: background .12s; } tbody tr:hover { background: color-mix
 .login { background: radial-gradient(900px 500px at 10% 0%, rgba(15,118,110,.18), transparent 60%), radial-gradient(900px 500px at 100% 100%, rgba(79,70,229,.16), transparent 60%), var(--bg); }
 .login .card { border-radius: 22px; box-shadow: var(--shadow-lg); border-top: 4px solid transparent; border-image: var(--grad) 1; }
 @media (prefers-reduced-motion: reduce) { .card:hover, .stat:hover, .side a:hover { transform: none; } }
+
+/* Loading skeletons (shown while data or a page's code is downloading) */
+.skeleton { height: 72px; border-radius: 14px; margin: 12px 0; background: linear-gradient(90deg, rgba(127,127,127,.10), rgba(127,127,127,.18), rgba(127,127,127,.10)); background-size: 200% 100%; animation: ezx-shimmer 1.2s infinite; }
+.skeleton.short { width: 60%; height: 48px; }
+@keyframes ezx-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

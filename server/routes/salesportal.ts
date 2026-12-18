@@ -7,7 +7,7 @@
  *    that is applied atomically (the update only happens if the stored version is still the one the phone had).
  */
 import { Router } from 'express';
-import { addDays, attach, col, count, find, istDay, one, tx, update, updateWhere, userName } from '../db';
+import { addDays, attach, col, count, countBy, find, istDay, one, tx, update, updateWhere, userName } from '../db';
 import { activity, audit, bad, conflict, customerFor, escapeRegex, forbidden, h, idOf, need, notFound, notify, optText, pick, today, type User } from '../lib';
 import { CUSTOMER_FIELDS, validate, visitProblems } from '../../shared/core';
 import { DATA_STEPS, INTRO_CUSTOMER_KEYS, STEP_KEYS, STEP_PARTS, progress, stepProblems, type PortalData, type StepKey, type Steps } from '../../shared/salesportal';
@@ -206,30 +206,30 @@ salesPortal.get('/sales-team', need('sales.review', 'employees.view'), h(async (
   const d = today();
   const monthStart = new Date(`${d.slice(0, 8)}01T00:00:00+05:30`);
   const users = await find('users', { role: { $in: TEAM_ROLES } }, { sort: { active: -1, name: 1 }, projection: { id: 1, name: 1, email: 1, role: 1, phone: 1, active: 1, language: 1 } });
-  const people = [];
-  for (const u of users) {
-    const last = await one('audit_logs', { user_id: u.id }, { sort: { id: -1 }, projection: { created_at: 1 } });
-    people.push({ ...u,
-      customers: await count('customers', { assigned_to: u.id }),
-      new_leads: await count('customers', { assigned_to: u.id, is_customer: false, status: 'new' }),
-      active_customers: await count('customers', { assigned_to: u.id, is_customer: true }),
-      drafts: await count('visits', { employee_id: u.id, status: 'draft' }),
-      submitted: await count('visits', { employee_id: u.id, status: 'submitted' }),
-      awaiting_review: await count('visits', { employee_id: u.id, status: 'submitted', review_status: 'pending' }),
-      approved: await count('visits', { employee_id: u.id, review_status: 'approved' }),
-      followups_due: await count('followups', { assigned_to: u.id, done_at: null, due_date: { $lte: d } }),
-      followups_overdue: await count('followups', { assigned_to: u.id, done_at: null, due_date: { $lt: d } }),
-      followups_done_month: await count('followups', { done_by: u.id, done_at: { $gte: monthStart } }),
-      visits_month: await count('visits', { employee_id: u.id, status: 'submitted', submitted_at: { $gte: monthStart } }),
-      last_activity: last?.created_at ?? null });
-  }
-  const totals = {
-    drafts: await count('visits', { status: 'draft' }),
-    awaiting_review: await count('visits', { status: 'submitted', review_status: 'pending' }),
-    corrections: await count('visits', { review_status: 'correction_requested' }),
-    new_leads: await count('customers', { is_customer: false, status: 'new' }),
-    unassigned: await count('customers', { assigned_to: null }),
-  };
+  // One grouped count per measure for the whole team (in parallel) instead of ~13 sequential counts per person.
+  const ids = { $in: users.map((u) => u.id) };
+  const [customers, newLeads, active, drafts, submitted, awaiting, approved, due, overdue, doneMonth, visitsMonth, last] = await Promise.all([
+    countBy('customers', 'assigned_to', { assigned_to: ids }),
+    countBy('customers', 'assigned_to', { assigned_to: ids, is_customer: false, status: 'new' }),
+    countBy('customers', 'assigned_to', { assigned_to: ids, is_customer: true }),
+    countBy('visits', 'employee_id', { employee_id: ids, status: 'draft' }),
+    countBy('visits', 'employee_id', { employee_id: ids, status: 'submitted' }),
+    countBy('visits', 'employee_id', { employee_id: ids, status: 'submitted', review_status: 'pending' }),
+    countBy('visits', 'employee_id', { employee_id: ids, review_status: 'approved' }),
+    countBy('followups', 'assigned_to', { assigned_to: ids, done_at: null, due_date: { $lte: d } }),
+    countBy('followups', 'assigned_to', { assigned_to: ids, done_at: null, due_date: { $lt: d } }),
+    countBy('followups', 'done_by', { done_by: ids, done_at: { $gte: monthStart } }),
+    countBy('visits', 'employee_id', { employee_id: ids, status: 'submitted', submitted_at: { $gte: monthStart } }),
+    Promise.all(users.map((u) => one('audit_logs', { user_id: u.id }, { sort: { id: -1 }, projection: { created_at: 1 } }))),
+  ]);
+  const n = (m: Map<unknown, number>, id: number) => m.get(id) ?? 0;
+  const people = users.map((u, i) => ({ ...u,
+    customers: n(customers, u.id), new_leads: n(newLeads, u.id), active_customers: n(active, u.id), drafts: n(drafts, u.id), submitted: n(submitted, u.id),
+    awaiting_review: n(awaiting, u.id), approved: n(approved, u.id), followups_due: n(due, u.id), followups_overdue: n(overdue, u.id),
+    followups_done_month: n(doneMonth, u.id), visits_month: n(visitsMonth, u.id), last_activity: last[i]?.created_at ?? null }));
+  const [tDrafts, tAwaiting, tCorrections, tNew, tUnassigned] = await Promise.all([count('visits', { status: 'draft' }), count('visits', { status: 'submitted', review_status: 'pending' }),
+    count('visits', { review_status: 'correction_requested' }), count('customers', { is_customer: false, status: 'new' }), count('customers', { assigned_to: null })]);
+  const totals = { drafts: tDrafts, awaiting_review: tAwaiting, corrections: tCorrections, new_leads: tNew, unassigned: tUnassigned };
   return { people, totals, server_time: new Date().toISOString() };
 }));
 

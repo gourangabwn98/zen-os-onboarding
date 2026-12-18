@@ -3,7 +3,7 @@
  * waiting for Admin / team, and completed. Every card shows the last interaction, the reason, the recommended
  * action and simple actions: call, record conversation, reschedule, mark done, ask Admin.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FollowupSheet, HelpSheet, LogSheet, TaskCard } from '../actions';
 import { useLoad } from '../api';
@@ -18,11 +18,16 @@ export function Followups() {
   const { tl } = useT();
   const due = useDue();
   const [params, setParams] = useSearchParams();
-  const { data: d, error, reload } = useLoad('/sp/followups');
+  const [limit, setLimit] = useState(30);
+  // Up to `limit` items per group; the server sends complete counts for the tabs.
+  const { data: d, error, reload } = useLoad(`/sp/followups?limit=${limit}`, { cache: true, keepPrevious: true });
+  useEffect(() => setLimit(30), [params]);
   const [sheet, setSheet] = useState<null | { kind: 'fu' | 'log' | 'help'; f: any }>(null);
   if (!d) return <><h1>{tl(L2('Follow-ups', 'Follow-up'))}</h1><Loading error={error} onRetry={reload} /></>;
   const lists: Record<string, any[]> = { today: d.today_list, overdue: d.overdue, upcoming: d.upcoming, customer: d.waiting_customer, admin: d.waiting_admin, done: d.completed };
-  const initial = params.get('g') ?? (d.overdue.length ? 'overdue' : 'today');
+  const KEY: Record<string, string> = { today: 'today_list', overdue: 'overdue', upcoming: 'upcoming', customer: 'waiting_customer', admin: 'waiting_admin', done: 'completed' };
+  const total = (k: string) => d.counts?.[KEY[k]] ?? lists[k].length;
+  const initial = params.get('g') ?? (total('overdue') ? 'overdue' : 'today');
   const g = lists[initial] ? initial : 'today';
   const rows = lists[g];
   const close = () => setSheet(null);
@@ -32,7 +37,7 @@ export function Followups() {
       <h1>{tl(L2('Follow-ups', 'Follow-up'))}</h1>
       <p className="muted small">{tl(L2('Keep every promise you make to a customer. Finish each follow-up with what happened and the next date.', 'গ্রাহককে দেওয়া প্রতিটি কথা রাখুন। প্রতিটি follow-up শেষ করুন কী হল আর পরের তারিখ লিখে।'))}</p>
       <div className="chips" role="tablist">
-        {GROUPS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={g === k} onClick={() => setParams({ g: k }, { replace: true })}>{tl(l)} <span className="n" style={k === 'overdue' && lists.overdue.length ? { background: 'var(--bad)', color: '#fff' } : undefined}>{lists[k].length}</span></button>)}
+        {GROUPS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={g === k} onClick={() => setParams({ g: k }, { replace: true })}>{tl(l)} <span className="n" style={k === 'overdue' && total('overdue') ? { background: 'var(--bad)', color: '#fff' } : undefined}>{total(k)}</span></button>)}
       </div>
       {!rows.length ? <Empty icon={g === 'overdue' ? 'check' : 'calendar'} title={g === 'overdue' ? tl(L2('Nothing overdue — great work!', 'কিছুই দেরি হয়নি — খুব ভালো!')) : tl(L2('Nothing here', 'এখানে কিছু নেই'))} /> :
       g === 'customer' || g === 'admin' ? <ul className="list">{rows.map((t: any) => <TaskCard key={t.customer.id} item={t} today={d.today} onDone={reload} />)}</ul> :
@@ -54,6 +59,7 @@ export function Followups() {
             </div>
           </div>
         </li>))}</ul>}
+      {rows.length < total(g) && <button type="button" className="block" onClick={() => setLimit(limit + 30)}>{tl(L2(`Load more (${total(g) - rows.length} more)`, `আরও দেখুন (আরও ${total(g) - rows.length}টি)`))}</button>}
       {sheet?.kind === 'fu' && <FollowupSheet id={sheet.f.id} phone={sheet.f.phone} note={sheet.f.note} onClose={close} onDone={done} />}
       {sheet?.kind === 'log' && <LogSheet customerId={sheet.f.customer_id} phone={sheet.f.phone} onClose={close} onDone={done} />}
       {sheet?.kind === 'help' && <HelpSheet customerId={sheet.f.customer_id} onClose={close} onDone={() => {}} />}

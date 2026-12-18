@@ -1,20 +1,27 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { lazyPage } from '../../shared/swr';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { api } from './api';
 import { usePrefs, useT } from './i18n';
 import { Icon } from './icons';
-import { ErrorBox, LangSwitch, MeContext, useAction, type Me } from './ui';
+import { ErrorBox, LangSwitch, Loading, MeContext, useAction, type Me } from './ui';
 import { Home } from './pages/Home';
-import { Customers, NewCustomer, PickCustomer } from './pages/Customers';
-import { Workspace } from './pages/Workspace';
-import { VisitWizard } from './pages/Visit';
-import { Tasks } from './pages/Tasks';
-import { Followups } from './pages/Followups';
-import { Notifications } from './pages/Notifications';
-import { Profile } from './pages/Profile';
-import { Help, HelpArticle } from './pages/Help';
-import { Performance } from './pages/Performance';
-import { Onboarding } from './pages/Onboarding';
+
+/* Pages other than Home are downloaded when first opened (smaller first load on mobile data). */
+const page = lazyPage;
+const Customers = page(() => import('./pages/Customers'), 'Customers');
+const NewCustomer = page(() => import('./pages/Customers'), 'NewCustomer');
+const PickCustomer = page(() => import('./pages/Customers'), 'PickCustomer');
+const Workspace = page(() => import('./pages/Workspace'), 'Workspace');
+const VisitWizard = page(() => import('./pages/Visit'), 'VisitWizard');
+const Tasks = page(() => import('./pages/Tasks'), 'Tasks');
+const Followups = page(() => import('./pages/Followups'), 'Followups');
+const Notifications = page(() => import('./pages/Notifications'), 'Notifications');
+const Profile = page(() => import('./pages/Profile'), 'Profile');
+const Help = page(() => import('./pages/Help'), 'Help');
+const HelpArticle = page(() => import('./pages/Help'), 'HelpArticle');
+const Performance = page(() => import('./pages/Performance'), 'Performance');
+const Onboarding = page(() => import('./pages/Onboarding'), 'Onboarding');
 
 function Brand() {
   const { t } = useT();
@@ -63,7 +70,7 @@ export function ChangePassword({ onDone, inline }: { onDone(): void; inline?: bo
 /** Unread notifications for the bell, refreshed on every page change and when the app comes back to the front. */
 function useUnread(path: string) {
   const [n, setN] = useState(0);
-  const load = useCallback(() => { api('/notifications').then((r) => setN(r.unread ?? 0)).catch(() => {}); }, []);
+  const load = useCallback(() => { api('/notifications/unread').then((r) => setN(r.unread ?? 0)).catch(() => {}); }, []);
   useEffect(load, [path, load]);
   useEffect(() => {
     const onShow = () => { if (document.visibilityState === 'visible') load(); };
@@ -100,7 +107,7 @@ function Shell({ me, children }: { me: Me; children: ReactNode }) {
             </button>}
             <LangSwitch />
           </header>
-          <main>{children}</main>
+          <main><Suspense fallback={<Loading />}>{children}</Suspense></main>
         </div>
         {!focus && <nav className="bottomnav" aria-label={tl(['Main menu', 'প্রধান menu'])}>
           {tabs.map(([to, icon, label]) => <NavLink key={to} to={to} end={to === '/'}><span className="pill"><Icon name={icon} /></span>{label}</NavLink>)}
@@ -130,7 +137,7 @@ export function App() {
     return <div className="auth"><header className="auth-head"><Brand /><LangSwitch /></header><div className="card"><p>{t('auth.notSales')}</p><div className="actions"><a className="button primary" href="/">{t('auth.openAdmin')}</a><button type="button" onClick={signOut}>{t('auth.signout')}</button></div></div></div>;
   const finished = (at: string | null) => setMe({ ...me, onboarded_at: at });
   // First sign-in: the guided introduction comes before anything else. Completion is stored on the server.
-  if (!me.onboarded_at) return <MeContext.Provider value={me}><Onboarding onFinish={finished} /></MeContext.Provider>;
+  if (!me.onboarded_at) return <MeContext.Provider value={me}><Suspense fallback={<Loading />}><Onboarding onFinish={finished} /></Suspense></MeContext.Provider>;
   return (
     <Shell me={me}>
       <Routes>

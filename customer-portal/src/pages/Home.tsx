@@ -7,7 +7,7 @@ export function Home({ notifications }: { notifications: { data?: any; reload():
   const { t, tl, lang } = useT();
   const me = useAccount();
   const nav = useNavigate();
-  const { data: d, error, reload } = useLoad('/c/dashboard');
+  const { data: d, error, reload } = useLoad('/c/dashboard', { cache: true });
   if (!d) return <Loading error={error} onRetry={reload} />;
   const now = d.stages[d.current - 1];
   const next = d.stages.slice(d.current, d.current + 2);

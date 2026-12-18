@@ -180,7 +180,7 @@ function NewInvoice({ done }: { done(): void }) {
 export function Invoices() {
   const t = useT();
   const { can } = useMe();
-  const { data, error, reload } = useLoad<any[]>('/invoices');
+  const { data, error, reload } = useLoad<any[]>('/invoices', { cache: true });
   return (
     <Page title={t('Invoices', 'Invoice')}>
       {can('invoice.manage') && <NewInvoice done={reload} />}

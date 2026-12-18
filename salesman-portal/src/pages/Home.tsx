@@ -17,7 +17,7 @@ export function Home() {
   const { tl, lang } = useT();
   const me = useMe();
   const due = useDue();
-  const { data: d, error, reload } = useLoad('/sp/home');
+  const { data: d, error, reload } = useLoad('/sp/home', { cache: true });
   const [fu, setFu] = useState<any>(null);
   if (!d) return <Loading error={error} onRetry={reload} />;
   const hour = new Date().getHours();

@@ -13,7 +13,7 @@ import { Router } from 'express';
 import { addDays, attach, col, count, find, insert, istStart, one, tx, update, updateWhere, userName } from '../db';
 import { activity, audit, bad, can, conflict, customerFor, escapeRegex, forbidden, h, idOf, need, notFound, notify, optText, text, today, type User } from '../lib';
 import { isDate, labelOf, LEAD_STATUS } from '../../shared/core';
-import { compareActions, journey, nextAction, type NextAction, type Snapshot } from '../../shared/lifecycle';
+import { TASK_CATEGORIES, compareActions, journey, nextAction, type NextAction, type Snapshot } from '../../shared/lifecycle';
 import { progress } from '../../shared/salesportal';
 import { workflowState } from '../workflow';
 import { invoiceView } from './finance';
@@ -48,16 +48,23 @@ export async function assess(customers: any[], user: User): Promise<Assessed[]> 
   ]);
   const contacted = new Set(contactedIds);
   const d = today();
+  // Group every list by customer once (linear), instead of scanning each whole list for every customer.
+  const byCustomer = <T extends { customer_id: number }>(rows: T[]) => {
+    const m = new Map<number, T[]>();
+    for (const r of rows) { const list = m.get(r.customer_id); if (list) list.push(r); else m.set(r.customer_id, [r]); }
+    return (id: number) => m.get(id) ?? [];
+  };
+  const [visitsOf, followupsOf, crdsOf, quotesOf, agreementsOf, projectsOf, invoicesOf, ticketsOf, feedbackOf] =
+    [visits, followups, crds, quotes, agreements, projects, invoices, tickets, feedback].map((rows) => byCustomer(rows as any[]));
   return customers.map((c) => {
-    const cyc = (r: any) => r.customer_id === c.id && (r.cycle ?? 1) === (c.cycle ?? 1);
-    const own = (r: any) => r.customer_id === c.id;
-    const draft = visits.filter((v) => cyc(v) && v.status === 'draft' && v.employee_id === user.id).sort((a, b) => b.id - a.id)[0];
-    const submitted = visits.filter((v) => cyc(v) && v.status === 'submitted').sort((a, b) => String(iso(b.submitted_at)).localeCompare(String(iso(a.submitted_at))) || b.id - a.id);
-    const crd = best(crds.filter(cyc), (r) => r.status === 'approved');
-    const quote = best(quotes.filter(cyc), (r) => r.status === 'accepted');
-    const agr = best(agreements.filter(cyc), (r) => r.status === 'accepted');
-    const project = projects.filter(cyc).sort((a, b) => b.id - a.id)[0];
-    const inv = invoices.filter(own);
+    const cyc = (r: any) => (r.cycle ?? 1) === (c.cycle ?? 1);
+    const draft = visitsOf(c.id).filter((v) => cyc(v) && v.status === 'draft' && v.employee_id === user.id).sort((a, b) => b.id - a.id)[0];
+    const submitted = visitsOf(c.id).filter((v) => cyc(v) && v.status === 'submitted').sort((a, b) => String(iso(b.submitted_at)).localeCompare(String(iso(a.submitted_at))) || b.id - a.id);
+    const crd = best(crdsOf(c.id).filter(cyc), (r) => r.status === 'approved');
+    const quote = best(quotesOf(c.id).filter(cyc), (r) => r.status === 'accepted');
+    const agr = best(agreementsOf(c.id).filter(cyc), (r) => r.status === 'accepted');
+    const project = projectsOf(c.id).filter(cyc).sort((a, b) => b.id - a.id)[0];
+    const inv = invoicesOf(c.id);
     const snap: Snapshot = {
       today: d,
       customer: { id: c.id, name: c.restaurant_name ?? c.business_name ?? `#${c.id}`, status: c.status, is_customer: !!c.is_customer, cycle: c.cycle ?? 1, assigned_to: c.assigned_to ?? null },
@@ -65,14 +72,14 @@ export async function assess(customers: any[], user: User): Promise<Assessed[]> 
       lastVisit: submitted[0] ? { id: submitted[0].id, review_status: submitted[0].review_status, submitted_at: iso(submitted[0].submitted_at), reference: submitted[0].reference } : null,
       visitsSubmitted: submitted.length,
       contacted: contacted.has(c.id),
-      followups: followups.filter(own).map((f) => ({ id: f.id, due_date: f.due_date, note: f.note ?? null })),
+      followups: followupsOf(c.id).map((f) => ({ id: f.id, due_date: f.due_date, note: f.note ?? null })),
       crd: crd ? { id: crd.id, status: crd.status, version: crd.version } : null,
       quote: quote ? { id: quote.id, number: quote.number, status: quote.status, sent_at: iso(quote.sent_at) } : null,
       agreement: agr ? { id: agr.id, status: agr.status } : null,
       project: project ? { id: project.id, code: project.code, stage: project.stage === 'on_hold' ? project.held_from ?? 'on_hold' : project.stage } : null,
       invoices: { issued: inv.length, outstanding: inv.some((i) => i.outstanding > 0), paid: inv.some((i) => i.outstanding <= 0) },
-      openTickets: tickets.filter(own).length,
-      feedback: feedback.filter(own).length,
+      openTickets: ticketsOf(c.id).length,
+      feedback: feedbackOf(c.id).length,
     };
     const action = nextAction(snap, user.perms);
     return { customer: c, snap, action, journey: journey(snap, action) };
@@ -83,6 +90,8 @@ const card = (a: Assessed) => ({
   action: a.action, journey: { current: a.journey.current, percent: a.journey.percent },
   today: a.action.owner === 'me' && (a.action.category === 'today' || a.action.priority === 'urgent' || (!!a.action.due && a.action.due <= a.snap.today)),
 });
+/** Optional page size (1–500) from the query string; undefined when not given. */
+const pageSize = (v: unknown) => (v === undefined || v === '' ? undefined : Math.min(500, Math.max(1, Math.floor(Number(v)) || 50)));
 const mine = (user: User) => find('customers', { assigned_to: user.id }, { projection: CUSTOMER_PROJECTION, sort: { updated_at: -1 } });
 
 /* ---------------- home: what should I do now? ---------------- */
@@ -90,15 +99,24 @@ salesAssist.get('/sp/home', portal, h(async (req) => {
   const me = req.user;
   const d = today();
   const customers = await mine(me);
-  const all = (await assess(customers, me)).map(card).sort((a, b) => compareActions(a.action, b.action));
-  const myTasks = all.filter((t) => t.action.owner === 'me');
   const ids = customers.map((c) => c.id);
   const names = new Map(customers.map((c) => [c.id, c]));
-  const open = await find('followups', { assigned_to: me.id, done_at: null, customer_id: { $in: ids }, due_date: { $lte: addDays(d, 7) } }, { sort: { due_date: 1 }, limit: 50 });
-  const fu = open.map((f) => ({ ...f, restaurant_name: names.get(f.customer_id)?.restaurant_name, phone: names.get(f.customer_id)?.phone, city: names.get(f.customer_id)?.city }));
-  const drafts = await find('visits', { employee_id: me.id, status: 'draft', customer_id: { $in: ids } }, { sort: { updated_at: -1 }, limit: 20, projection: { id: 1, customer_id: 1, steps: 1, review_status: 1, updated_at: 1 } });
-  const recent = await attach(await find('activities', { user_id: me.id }, { sort: { id: -1 }, limit: 8, projection: { id: 1, customer_id: 1, type: 1, summary: 1, created_at: 1 } }), 'customers', 'customer_id', 'restaurant_name', 'restaurant_name');
   const weekStart = istStart(addDays(d, -6));
+  // Everything below depends only on the customer list, so it is loaded in parallel.
+  const [assessed, open, drafts, recent, unread, wVisits, wFollowups, wLeads, wConversations] = await Promise.all([
+    assess(customers, me),
+    find('followups', { assigned_to: me.id, done_at: null, customer_id: { $in: ids }, due_date: { $lte: addDays(d, 7) } }, { sort: { due_date: 1 }, limit: 50 }),
+    find('visits', { employee_id: me.id, status: 'draft', customer_id: { $in: ids } }, { sort: { updated_at: -1 }, limit: 20, projection: { id: 1, customer_id: 1, steps: 1, review_status: 1, updated_at: 1 } }),
+    find('activities', { user_id: me.id }, { sort: { id: -1 }, limit: 8, projection: { id: 1, customer_id: 1, type: 1, summary: 1, created_at: 1 } }).then((r) => attach(r, 'customers', 'customer_id', 'restaurant_name', 'restaurant_name')),
+    count('notifications', { user_id: me.id, read_at: null }),
+    count('visits', { employee_id: me.id, status: 'submitted', submitted_at: { $gte: weekStart } }),
+    count('followups', { done_by: me.id, done_at: { $gte: weekStart } }),
+    count('customers', { created_by: me.id, created_at: { $gte: weekStart } }),
+    count('activities', { user_id: me.id, type: { $in: CONTACT_TYPES }, created_at: { $gte: weekStart } }),
+  ]);
+  const all = assessed.map(card).sort((a, b) => compareActions(a.action, b.action));
+  const myTasks = all.filter((t) => t.action.owner === 'me');
+  const fu = open.map((f) => ({ ...f, restaurant_name: names.get(f.customer_id)?.restaurant_name, phone: names.get(f.customer_id)?.phone, city: names.get(f.customer_id)?.city }));
   return {
     today: d,
     next: myTasks[0] ?? all[0] ?? null,
@@ -110,7 +128,7 @@ salesAssist.get('/sp/home', portal, h(async (req) => {
       overdue: fu.filter((f) => f.due_date < d).length,
       due_today: fu.filter((f) => f.due_date === d).length,
       waiting_admin: all.filter((t) => t.action.owner === 'admin').length,
-      unread: await count('notifications', { user_id: me.id, read_at: null }),
+      unread,
     },
     visits: drafts.map((v) => ({ id: v.id, customer_id: v.customer_id, name: names.get(v.customer_id)?.restaurant_name, city: names.get(v.customer_id)?.city, percent: progress(v.steps).percent, review_status: v.review_status, updated_at: v.updated_at })),
     followups: fu,
@@ -118,19 +136,21 @@ salesAssist.get('/sp/home', portal, h(async (req) => {
     awaiting_admin: all.filter((t) => t.action.owner === 'admin' || t.action.owner === 'team').slice(0, 6),
     leads: all.filter((t) => !t.customer.is_customer && t.customer.status !== 'lost').slice(0, 6),
     recent,
-    week: {
-      visits: await count('visits', { employee_id: me.id, status: 'submitted', submitted_at: { $gte: weekStart } }),
-      followups: await count('followups', { done_by: me.id, done_at: { $gte: weekStart } }),
-      leads: await count('customers', { created_by: me.id, created_at: { $gte: weekStart } }),
-      conversations: await count('activities', { user_id: me.id, type: { $in: CONTACT_TYPES }, created_at: { $gte: weekStart } }),
-    },
+    week: { visits: wVisits, followups: wFollowups, leads: wLeads, conversations: wConversations },
   };
 }));
 
 /* ---------------- task center: one calculated next action per customer ---------------- */
 salesAssist.get('/sp/tasks', portal, h(async (req) => {
   const rows = (await assess(await mine(req.user), req.user)).map(card).sort((a, b) => compareActions(a.action, b.action));
-  return { today: today(), tasks: rows };
+  // Counts for every category, so the screen can show all tabs while loading only one page of cards.
+  const inCat = (t: ReturnType<typeof card>, c: string) => (c === 'today' ? t.today : t.action.category === c && !t.today);
+  const counts = Object.fromEntries(TASK_CATEGORIES.map((c) => [c, rows.filter((t) => inCat(t, c)).length]));
+  const cat = typeof req.query.cat === 'string' && (TASK_CATEGORIES as readonly string[]).includes(req.query.cat) ? req.query.cat : null;
+  const limit = pageSize(req.query.limit);
+  // Without ?cat / ?limit the full list is returned exactly as before (compatible with older app versions).
+  const tasks = cat ? rows.filter((t) => inCat(t, cat)) : rows;
+  return { today: today(), counts, total: tasks.length, tasks: limit ? tasks.slice(0, limit) : tasks };
 }));
 
 /* ---------------- my customers with stage and next action ---------------- */
@@ -252,12 +272,19 @@ salesAssist.get('/sp/followups', portal, h(async (req) => {
   const d = today();
   const customers = await mine(me);
   const byId = new Map(customers.map((c) => [c.id, c]));
-  const assessed = await assess(customers, me);
+  const ids = customers.map((c) => c.id);
+  // Assessment, open follow-ups and each customer's latest activity are independent: load them in parallel.
+  const [assessed, open, latest] = await Promise.all([
+    assess(customers, me),
+    find('followups', { assigned_to: me.id, done_at: null, customer_id: { $in: ids } }, { sort: { due_date: 1, id: 1 }, limit: 2000 }),
+    // Exactly one (the newest) activity per customer, using the { customer_id, id } index.
+    (async () => (await col('activities')).aggregate([
+      { $match: { customer_id: { $in: ids } } }, { $sort: { customer_id: 1, id: -1 } },
+      { $group: { _id: '$customer_id', summary: { $first: '$summary' }, created_at: { $first: '$created_at' }, type: { $first: '$type' } } },
+    ]).toArray())(),
+  ]);
   const actionOf = new Map(assessed.map((x) => [x.customer.id, x.action]));
-  const open = await find('followups', { assigned_to: me.id, done_at: null, customer_id: { $in: customers.map((c) => c.id) } }, { sort: { due_date: 1, id: 1 }, limit: 300 });
-  const lastByCustomer = new Map<number, any>();
-  for (const x of await find('activities', { customer_id: { $in: [...new Set(open.map((f) => f.customer_id))] } }, { sort: { id: -1 }, limit: 2000, projection: { customer_id: 1, summary: 1, created_at: 1, type: 1 } }))
-    if (!lastByCustomer.has(x.customer_id)) lastByCustomer.set(x.customer_id, x);
+  const lastByCustomer = new Map<number, any>(latest.map((x) => [x._id as number, { customer_id: x._id, summary: x.summary, created_at: x.created_at, type: x.type }]));
   const row = (f: any) => {
     const c = byId.get(f.customer_id);
     return { id: f.id, customer_id: f.customer_id, name: c?.restaurant_name, phone: c?.phone ?? null, city: c?.city ?? null, due_date: f.due_date, note: f.note ?? null,
@@ -266,8 +293,7 @@ salesAssist.get('/sp/followups', portal, h(async (req) => {
   const rows = open.map(row);
   const waiting = (owners: string[]) => assessed.filter((x) => owners.includes(x.action.owner)).map(card);
   const done = await attach(await find('followups', { done_by: me.id, done_at: { $ne: null } }, { sort: { done_at: -1 }, limit: 30 }), 'customers', 'customer_id', 'restaurant_name', 'name');
-  return {
-    today: d,
+  const groups = {
     overdue: rows.filter((f) => f.due_date < d),
     today_list: rows.filter((f) => f.due_date === d),
     upcoming: rows.filter((f) => f.due_date > d),
@@ -275,6 +301,10 @@ salesAssist.get('/sp/followups', portal, h(async (req) => {
     waiting_admin: waiting(['admin', 'team']),
     completed: done.map((f) => ({ id: f.id, customer_id: f.customer_id, name: f.name, due_date: f.due_date, done_at: f.done_at, outcome: f.outcome })),
   };
+  // ?limit=N returns at most N items per group (counts stay complete); without it everything is returned as before.
+  const limit = pageSize(req.query.limit);
+  const counts = Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, v.length]));
+  return { today: d, counts, ...(limit ? Object.fromEntries(Object.entries(groups).map(([k, v]) => [k, v.slice(0, limit)])) : groups) };
 }));
 
 /** A follow-up the caller may act on: open, on a customer they can see, and theirs (or they own the customer). */

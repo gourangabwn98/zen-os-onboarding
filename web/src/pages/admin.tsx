@@ -7,7 +7,7 @@ import { APPROVAL_TYPES, LEAD_STATUS, PERMISSIONS, PROJECT_STAGES, ROLES, TASK_S
 export function Employees() {
   const t = useT();
   const { can, me } = useMe();
-  const { data, error, reload } = useLoad<any[]>('/users');
+  const { data, error, reload } = useLoad<any[]>('/users', { cache: true });
   const [code, setCode] = useState<{ name: string; code: string } | null>(null);
   const roles = ROLES.filter((r) => me.role === 'super_admin' || r[0] !== 'super_admin');
   const profile = [field('name', 'Name', 'নাম', 'text', { required: true }), field('role', 'Role', 'Role', 'select', { options: roles, required: true }), field('designation', 'Designation', 'পদ'), field('department', 'Department', 'বিভাগ'), field('phone', 'Phone', 'Phone', 'phone')];
@@ -77,7 +77,7 @@ export function AuditLog() {
   const t = useT();
   const [page, setPage] = useState(1);
   const [action, setAction] = useState('');
-  const { data, error } = useLoad(`/audit?page=${page}&action=${encodeURIComponent(action)}`);
+  const { data, error } = useLoad(`/audit?page=${page}&action=${encodeURIComponent(action)}`, { cache: true });
   return (
     <Page title={t('Audit log', 'Audit log')} sub={t('Entries cannot be changed or deleted.', 'Entry বদলানো বা মোছা যায় না।')}>
       <Card>

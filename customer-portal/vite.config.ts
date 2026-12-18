@@ -16,7 +16,11 @@ export default defineConfig(({ mode }) => {
     root,
     base: '/customer/',
     plugins: [react()],
-    build: { outDir: 'dist', emptyOutDir: true },
+    build: {
+      outDir: 'dist', emptyOutDir: true,
+      // React and the router change rarely: a separate chunk stays in the browser cache across app updates.
+      rollupOptions: { output: { manualChunks: (id: string) => (/node_modules[\/](react|react-dom|react-router|react-router-dom|scheduler)[\/]/.test(id) ? 'vendor' : undefined) } },
+    },
     server: { port: 5175, strictPort: true, proxy: { '/api': { target: api, changeOrigin: true } } },
     preview: { port: 5175 },
   };

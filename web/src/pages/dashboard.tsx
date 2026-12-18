@@ -31,7 +31,7 @@ export function Dashboard() {
   const t = useT();
   const { can } = useMe();
   const { query, picker } = useRange();
-  const { data, error } = useLoad(query && `/dashboard?${query}`);
+  const { data, error } = useLoad(query && `/dashboard?${query}`, { cache: true });
   const stats = (defs: [string, L][], values: Record<string, number>) => (
     <div className="stats">{defs.filter(([k]) => values[k] !== undefined).map(([k, l]) => <div className="stat" key={k} data-testid={`stat-${k}`}><b>{MONEY.includes(k) ? money(values[k]) : values[k]}</b><span>{t(l)}</span></div>)}</div>
   );
@@ -58,7 +58,7 @@ export function Reports() {
   const t = useT();
   const { lang } = usePrefs();
   const { can, options } = useMe();
-  const list = useLoad<{ key: string; title: L }[]>('/reports');
+  const list = useLoad<{ key: string; title: L }[]>('/reports', { cache: true });
   const [key, setKey] = useState('lead_conversion');
   const [employee, setEmployee] = useState('');
   const [customer, setCustomer] = useState('');

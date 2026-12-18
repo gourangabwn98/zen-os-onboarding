@@ -15,8 +15,8 @@ const tone = (s: string) => (['resolved', 'closed'].includes(s) ? 'good' : s ===
 
 export function Support() {
   const { t, tl } = useT();
-  const { data, error, reload } = useLoad<any[]>('/c/tickets');
-  const kb = useLoad<any[]>('/c/kb');
+  const { data, error, reload } = useLoad<any[]>('/c/tickets', { cache: true });
+  const kb = useLoad<any[]>('/c/kb', { cache: true });
   const [open, setOpen] = useState(false);
   const [v, setV] = useState<Record<string, any>>({ priority: 'medium', category: 'other' });
   const create = useAction();

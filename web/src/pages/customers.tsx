@@ -11,7 +11,7 @@ export function Customers() {
   const { can } = useMe();
   const [sp] = useSearchParams();
   const [f, set] = useState({ search: '', status: '', kind: '', sort: 'newest', page: 1, assigned: sp.get('assigned') ?? '' });
-  const { data, error } = useLoad(`/customers?${new URLSearchParams(f as any)}`);
+  const { data, error } = useLoad(`/customers?${new URLSearchParams(f as any)}`, { cache: true });
   const up = (k: string, v: string | number) => set((s) => ({ ...s, page: 1, [k]: v }));
   return (
     <Page title={t('Leads & customers', 'Lead ও গ্রাহক')} actions={can('customers.create') && <Link className="button primary" to="/customers/new" data-testid="new-lead">+ {t('New lead', 'নতুন Lead')}</Link>}>
@@ -64,7 +64,7 @@ export function NewLead() {
 
 export function Followups() {
   const t = useT();
-  const { data, error, reload } = useLoad<any[]>('/followups');
+  const { data, error, reload } = useLoad<any[]>('/followups', { cache: true });
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   return (
     <Page title={t('My follow-ups', 'আমার follow-up')}>

@@ -5,7 +5,7 @@ import { Card, Empty, Loading, Progress, day, inr } from '../ui';
 
 export function Billing() {
   const { t, tl, lang } = useT();
-  const { data, error, reload } = useLoad('/c/billing');
+  const { data, error, reload } = useLoad('/c/billing', { cache: true });
   if (!data) return <Loading error={error} onRetry={reload} />;
   const tone = (s: string) => (s === 'paid' ? 'good' : s === 'overdue' ? 'bad' : s === 'cancelled' ? '' : 'warn');
   return <div className="fade">

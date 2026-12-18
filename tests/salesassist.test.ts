@@ -253,3 +253,28 @@ describe('admin reassignment', () => {
     expect(today()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });
+
+describe('performance features keep the same data', () => {
+  it('paged task and follow-up lists match the full lists, with complete counts', async () => {
+    const full = ok(await b.get('/sp/tasks')).body;
+    const today = ok(await b.get('/sp/tasks?cat=today&limit=1')).body;
+    expect(today.counts.today).toBe(full.tasks.filter((t: any) => t.today).length);
+    expect(today.tasks.length).toBeLessThanOrEqual(1);
+    if (today.tasks.length) expect(today.tasks[0]).toEqual(full.tasks.find((t: any) => t.today));
+    const all = ok(await b.get('/sp/followups')).body;
+    const paged = ok(await b.get('/sp/followups?limit=1')).body;
+    for (const k of ['overdue', 'today_list', 'upcoming', 'waiting_customer', 'waiting_admin', 'completed']) {
+      expect(paged.counts[k], k).toBe(all[k].length);
+      expect(paged[k], k).toEqual(all[k].slice(0, 1));
+    }
+  });
+  it('serves the unread count on its own, equal to the full list’s count', async () => {
+    expect(ok(await a.get('/notifications/unread')).body.unread).toBe(ok(await a.get('/notifications')).body.unread);
+    expect((await (await import('supertest')).default((await import('./helpers')).app).get('/api/notifications/unread')).status).toBe(401);
+  });
+  it('compresses API responses for browsers that accept it', async () => {
+    const r = await a.get('/sp/tasks').set('accept-encoding', 'gzip');
+    expect(r.headers['content-encoding']).toBe('gzip');
+    expect(r.status).toBe(200);
+  });
+});

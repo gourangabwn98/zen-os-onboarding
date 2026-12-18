@@ -52,7 +52,7 @@ export function SalesTeam() {
 function Team() {
   const t = useT();
   const { can, me } = useMe();
-  const { data, error, reload } = useLoad('/sales-team');
+  const { data, error, reload } = useLoad('/sales-team', { cache: true });
   const at = usePoll(reload, data);
   if (!data) return <Loading error={error} />;
   const s = data.totals;
@@ -90,8 +90,8 @@ function Visits() {
   const t = useT();
   const [status, setStatus] = useState('active');
   const [user, setUser] = useState('');
-  const { data, error, reload } = useLoad(`/sales-team/visits?status=${status}${user ? `&user=${user}` : ''}`);
-  const team = useLoad('/sales-team');
+  const { data, error, reload } = useLoad(`/sales-team/visits?status=${status}${user ? `&user=${user}` : ''}`, { cache: true });
+  const team = useLoad('/sales-team', { cache: true });
   const at = usePoll(reload, data);
   const filters: [string, string][] = [['active', t('In progress + waiting review', 'চলমান + review বাকি')], ['draft', t('In progress', 'চলমান')], ['pending', t('Waiting for review', 'Review-র অপেক্ষায়')], ['correction_requested', t('Correction requested', 'সংশোধন চাওয়া')], ['approved', t('Approved', 'অনুমোদিত')], ['rejected', t('Rejected', 'বাতিল')], ['all', t('All', 'সব')]];
   return <Card actions={<Live at={at} />}>
@@ -113,8 +113,8 @@ function Ownership() {
   const t = useT();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const { data, error, reload } = useLoad(`/customers?page=${page}&search=${encodeURIComponent(search)}`);
-  const team = useLoad('/sales-team');
+  const { data, error, reload } = useLoad(`/customers?page=${page}&search=${encodeURIComponent(search)}`, { cache: true });
+  const team = useLoad('/sales-team', { cache: true });
   const owners: Opt[] = (team.data?.people ?? []).filter((u: any) => u.active).map((u: any) => [String(u.id), [u.name, u.name]] as Opt);
   return <Card>
     <input aria-label={t('Search', 'খুঁজুন')} placeholder={t('Search restaurant, owner, phone or city', 'Restaurant, মালিক, phone বা শহর খুঁজুন')} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />

@@ -37,13 +37,15 @@ crm.get('/customers', h(async (req) => {
   if (req.query.kind === 'lead') match.is_customer = false;
   const sort = ({ newest: { id: -1 }, name: { _lname: 1, id: -1 }, followup: { _nofu: 1, followup_date: 1, id: -1 }, updated: { updated_at: -1, id: -1 } } as Record<string, any>)[String(req.query.sort ?? 'newest')] ?? { id: -1 };
   const page = Math.floor(num(req.query.page ?? 1, 'page', { min: 1, max: 1e6 }));
-  const total = await count('customers', match);
-  const rows = await (await col('customers')).aggregate([
+  // The computed sort keys are added only for the sorts that use them, so "newest" / "updated" can use an index
+  // instead of computing fields for every customer first. Same order and page contents as before.
+  const computed = '_lname' in sort || '_nofu' in sort;
+  const [total, rows] = await Promise.all([count('customers', match), (await col('customers')).aggregate([
     { $match: match },
-    { $addFields: { _lname: { $toLower: '$restaurant_name' }, _nofu: { $cond: [{ $ifNull: ['$followup_date', false] }, 0, 1] } } },
+    ...(computed ? [{ $addFields: { _lname: { $toLower: '$restaurant_name' }, _nofu: { $cond: [{ $ifNull: ['$followup_date', false] }, 0, 1] } } }] : []),
     { $sort: sort }, { $skip: (page - 1) * 25 }, { $limit: 25 },
     { $project: { _id: 0, id: 1, restaurant_name: 1, business_name: 1, owner_name: 1, phone: 1, city: 1, status: 1, is_customer: 1, followup_date: 1, assigned_to: 1, created_at: 1 } },
-  ]).toArray();
+  ]).toArray()]);
   return { rows: await attach(rows, 'users', 'assigned_to', 'name', 'assigned_name'), total, page, pageSize: 25 };
 }));
 

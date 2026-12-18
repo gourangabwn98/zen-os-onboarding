@@ -1,6 +1,6 @@
 /** Dashboard numbers and reports, all computed from database records. */
 import { Router } from 'express';
-import { addDays, attach, count as countDocs, find, istDay, istStart } from '../db';
+import { addDays, attach, count as countDocs, countBy, find, istDay, istStart } from '../db';
 import { audit, bad, can, forbidden, h, idOf, need, today, visibleIds, type User } from '../lib';
 import { ROLES, CR_STATUS, DEFECT_STATUS, LEAD_SOURCE, LEAD_STATUS, PRIORITY, PROJECT_STAGES, QUOTE_STATUS, TICKET_CATEGORY, TICKET_STATUS, isDate, labelOf, round2, type L, type Opt } from '../../shared/core';
 import { invoiceView } from './finance';
@@ -37,45 +37,49 @@ insights.get('/dashboard', h(async (req) => {
   const customers = (f: any) => countDocs('customers', { ...onC, ...f });
   const projects = (f: any) => countDocs('projects', { ...on, ...f });
 
-  const period: Record<string, number> = {
-    new_leads: await customers({ created_at: inRange }),
-    visits: await countDocs('visits', { ...on, status: 'submitted', submitted_at: inRange }),
-    quotations_sent: await countDocs('quotations', { ...on, sent_at: inRange }),
-    delivered: await projects({ delivered_at: inRange }),
-    change_requests: await countDocs('change_requests', { ...on, created_at: inRange }),
-    tickets_opened: await countDocs('tickets', { ...on, created_at: inRange }),
-  };
-  // Customers with a submitted visit in their current opportunity but no approved CRD yet.
-  const active = await find('customers', { ...onC, status: { $nin: ['lost', 'on_hold'] } }, { projection: { id: 1, cycle: 1 } });
-  const cycleOf = new Map(active.map((c) => [c.id, c.cycle]));
-  const visited = new Set((await find('visits', { customer_id: { $in: active.map((c) => c.id) }, status: 'submitted' }, { projection: { customer_id: 1, cycle: 1 } })).filter((v) => cycleOf.get(v.customer_id) === v.cycle).map((v) => v.customer_id));
-  const approvedCrd = new Set((await find('crds', { customer_id: { $in: [...visited] }, status: 'approved' }, { projection: { customer_id: 1, cycle: 1 } })).filter((d) => cycleOf.get(d.customer_id) === d.cycle).map((d) => d.customer_id));
-  const now: Record<string, number> = {
-    total_leads: await customers({ is_customer: false }),
-    status_new: await customers({ status: 'new' }), status_contacted: await customers({ status: 'contacted' }), status_interested: await customers({ status: 'interested' }),
-    meetings: await customers({ status: 'meeting_scheduled' }), site_visits: await customers({ status: 'site_visit_completed' }),
-    pending_crd: [...visited].filter((id) => !approvedCrd.has(id)).length,
-    awaiting_approval: await countDocs('approvals', { ...on, decision: 'pending' }),
-    active_customers: await customers({ is_customer: true }),
-    active_projects: await projects({ stage: { $nin: ['delivered', 'cancelled'] } }),
-    in_development: await projects({ stage: { $in: ['development', 'revision'] } }),
-    pending_qa: await projects({ stage: 'internal_testing' }),
-    pending_customer: await projects({ stage: { $in: ['customer_demo', 'customer_review'] } }),
-    open_tickets: await countDocs('tickets', { ...on, status: { $nin: ['resolved', 'closed'] } }),
-    open_changes: await countDocs('change_requests', { ...on, status: { $nin: ['accepted', 'rejected'] } }),
-  };
-  if (can(u, 'invoice.view')) {
-    const invoices = await invoiceView(await find('invoices', { ...on, status: 'issued' }));
-    const allInv = await find('invoices', on, { projection: { id: 1 } });
-    const pays = await find('payments', { invoice_id: { $in: allInv.map((i) => i.id) }, paid_on: { $gte: r.from, $lte: r.to } }, { projection: { amount: 1 } });
-    period.payment_received = round2(pays.reduce((a, p) => a + Number(p.amount), 0));
-    now.pending_invoices = invoices.filter((i) => i.outstanding > 0).length;
-    now.outstanding = round2(invoices.reduce((a, i) => a + i.outstanding, 0));
-  }
-  const tally = new Map<string, number>();
-  for (const c of await find('customers', onC, { projection: { status: 1 } })) tally.set(c.status, (tally.get(c.status) ?? 0) + 1);
+  // Every number below is independent, so they are fetched in parallel (the same queries as before).
+  const all = async <T extends Record<string, Promise<number>>>(o: T) => Object.fromEntries(await Promise.all(Object.entries(o).map(async ([k, v]) => [k, await v] as const))) as Record<keyof T, number>;
+  const activeCycles = (async () => {
+    // Customers with a submitted visit in their current opportunity but no approved CRD yet.
+    const active = await find('customers', { ...onC, status: { $nin: ['lost', 'on_hold'] } }, { projection: { id: 1, cycle: 1 } });
+    const cycleOf = new Map(active.map((c) => [c.id, c.cycle]));
+    const visited = new Set((await find('visits', { customer_id: { $in: active.map((c) => c.id) }, status: 'submitted' }, { projection: { customer_id: 1, cycle: 1 } })).filter((v) => cycleOf.get(v.customer_id) === v.cycle).map((v) => v.customer_id));
+    const approvedCrd = new Set((await find('crds', { customer_id: { $in: [...visited] }, status: 'approved' }, { projection: { customer_id: 1, cycle: 1 } })).filter((d) => cycleOf.get(d.customer_id) === d.cycle).map((d) => d.customer_id));
+    return [...visited].filter((id) => !approvedCrd.has(id)).length;
+  })();
+  const [period, now, tally, employees, money] = await Promise.all([
+    all({
+      new_leads: customers({ created_at: inRange }),
+      visits: countDocs('visits', { ...on, status: 'submitted', submitted_at: inRange }),
+      quotations_sent: countDocs('quotations', { ...on, sent_at: inRange }),
+      delivered: projects({ delivered_at: inRange }),
+      change_requests: countDocs('change_requests', { ...on, created_at: inRange }),
+      tickets_opened: countDocs('tickets', { ...on, created_at: inRange }),
+    }) as Promise<Record<string, number>>,
+    all({
+      total_leads: customers({ is_customer: false }),
+      status_new: customers({ status: 'new' }), status_contacted: customers({ status: 'contacted' }), status_interested: customers({ status: 'interested' }),
+      meetings: customers({ status: 'meeting_scheduled' }), site_visits: customers({ status: 'site_visit_completed' }),
+      pending_crd: activeCycles,
+      awaiting_approval: countDocs('approvals', { ...on, decision: 'pending' }),
+      active_customers: customers({ is_customer: true }),
+      active_projects: projects({ stage: { $nin: ['delivered', 'cancelled'] } }),
+      in_development: projects({ stage: { $in: ['development', 'revision'] } }),
+      pending_qa: projects({ stage: 'internal_testing' }),
+      pending_customer: projects({ stage: { $in: ['customer_demo', 'customer_review'] } }),
+      open_tickets: countDocs('tickets', { ...on, status: { $nin: ['resolved', 'closed'] } }),
+      open_changes: countDocs('change_requests', { ...on, status: { $nin: ['accepted', 'rejected'] } }),
+    }) as Promise<Record<string, number>>,
+    countBy('customers', 'status', onC),
+    can(u, 'dashboard.management') ? REPORTS.employee_performance.run(u, { ...r }).then((x) => x.rows) : Promise.resolve([]),
+    can(u, 'invoice.view') ? (async () => {
+      const [invoices, allInv] = await Promise.all([invoiceView(await find('invoices', { ...on, status: 'issued' })), find('invoices', on, { projection: { id: 1 } })]);
+      const pays = await find('payments', { invoice_id: { $in: allInv.map((i) => i.id) }, paid_on: { $gte: r.from, $lte: r.to } }, { projection: { amount: 1 } });
+      return { received: round2(pays.reduce((a, p) => a + Number(p.amount), 0)), pending: invoices.filter((i) => i.outstanding > 0).length, outstanding: round2(invoices.reduce((a, i) => a + i.outstanding, 0)) };
+    })() : Promise.resolve(null),
+  ]);
+  if (money) { period.payment_received = money.received; now.pending_invoices = money.pending; now.outstanding = money.outstanding; }
   const pipeline = [...tally].map(([status, n]) => ({ status, n }));
-  const employees = can(u, 'dashboard.management') ? (await REPORTS.employee_performance.run(u, { ...r })).rows : [];
   return { range: r, period, now, pipeline, employees, employee_columns: REPORTS.employee_performance.columns };
 }));
 
@@ -140,15 +144,18 @@ export const REPORTS: Record<string, Report> = {
       const only = all ? f.employee ?? null : u.id;
       const people = await find('users', { active: true, ...(only ? { id: only } : {}) }, { sort: { name: 1 }, projection: { id: 1, name: 1, role: 1 } });
       const w = between(f.from, f.to);
-      const rows = [];
-      for (const p of people) rows.push([p.name, { label: labelOf(ROLES, p.role) },
-        await countDocs('customers', { created_by: p.id, created_at: w }),
-        await countDocs('visits', { employee_id: p.id, status: 'submitted', submitted_at: w }),
-        await countDocs('followups', { done_by: p.id, done_at: w }),
-        await countDocs('requirements', { created_by: p.id, created_at: w }),
-        await countDocs('quotations', { created_by: p.id, accepted_at: w }),
-        await countDocs('tasks', { assignee_id: p.id, completed_at: w }),
-        await countDocs('feedback', { recorded_by: p.id, created_at: w })]);
+      const ids = { $in: people.map((p) => p.id) };
+      // One grouped count per measure (7 queries in parallel) instead of 7 sequential counts per employee.
+      const [leads, visits, followups, reqs, quotes, tasks, feedback] = await Promise.all([
+        countBy('customers', 'created_by', { created_by: ids, created_at: w }),
+        countBy('visits', 'employee_id', { employee_id: ids, status: 'submitted', submitted_at: w }),
+        countBy('followups', 'done_by', { done_by: ids, done_at: w }),
+        countBy('requirements', 'created_by', { created_by: ids, created_at: w }),
+        countBy('quotations', 'created_by', { created_by: ids, accepted_at: w }),
+        countBy('tasks', 'assignee_id', { assignee_id: ids, completed_at: w }),
+        countBy('feedback', 'recorded_by', { recorded_by: ids, created_at: w }),
+      ]);
+      const rows = people.map((p) => [p.name, { label: labelOf(ROLES, p.role) }, ...[leads, visits, followups, reqs, quotes, tasks, feedback].map((m) => m.get(p.id) ?? 0)]);
       return { rows };
     },
   },

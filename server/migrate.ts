@@ -61,6 +61,43 @@ export async function migrate() {
   await ix('audit_logs', { user_id: 1, id: -1 });
   await ix('audit_logs', { action: 1 });
 
+  // Performance: fields that dashboards, reports, the Salesman Portal and lists filter or sort on.
+  // createIndex is a no-op when the index already exists; nothing here changes data.
+  await ix('customers', { assigned_to: 1, updated_at: -1 });
+  await ix('customers', { created_by: 1, created_at: -1 });
+  await ix('customers', { status: 1 });
+  await ix('customers', { is_customer: 1, status: 1 });
+  await ix('customers', { created_at: -1 });
+  await ix('customers', { assigned_to: 1, converted_at: -1 });
+  await ix('activities', { user_id: 1, id: -1 });
+  await ix('activities', { user_id: 1, created_at: -1 });
+  await ix('activities', { customer_id: 1, type: 1 });
+  await ix('followups', { done_by: 1, done_at: -1 });
+  await ix('followups', { customer_id: 1, done_at: 1, due_date: 1 });
+  await ix('followups', { assigned_to: 1, done_at: 1, due_date: 1 });
+  await ix('visits', { employee_id: 1, submitted_at: -1 });
+  await ix('visits', { status: 1, submitted_at: -1 });
+  await ix('visits', { review_status: 1 });
+  await ix('visits', { updated_at: -1 });
+  await ix('requirements', { visit_id: 1 });
+  await ix('requirements', { created_by: 1, created_at: -1 });
+  await ix('quotations', { sent_at: -1 });
+  await ix('quotations', { created_by: 1, accepted_at: -1 });
+  await ix('projects', { stage: 1 });
+  await ix('projects', { delivered_at: -1 });
+  await ix('tickets', { status: 1 });
+  await ix('tickets', { created_at: -1 });
+  await ix('change_requests', { status: 1 });
+  await ix('change_requests', { created_at: -1 });
+  await ix('approvals', { decision: 1 });
+  await ix('payments', { customer_id: 1 });
+  await ix('payments', { paid_on: 1 });
+  await ix('invoices', { status: 1, due_date: 1 });
+  await ix('tasks', { assignee_id: 1, completed_at: -1 });
+  await ix('feedback', { recorded_by: 1, created_at: -1 });
+  await ix('notifications', { user_id: 1, read_at: 1 });
+  await ix('milestones', { project_id: 1 });
+
   // Customer Portal and communication
   await ix('customer_accounts', { email: 1 }, { unique: true });
   await ix('customer_accounts', { customer_id: 1 });

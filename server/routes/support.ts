@@ -101,6 +101,8 @@ support.post('/customers/:id/feedback', need('feedback.record'), h(async (req) =
   return { ok: true };
 })));
 
+/** Just the unread count, for badges that refresh often (much cheaper than the full list). */
+support.get('/notifications/unread', h(async (req) => ({ unread: await count('notifications', { user_id: req.user.id, read_at: null }) })));
 support.get('/notifications', h(async (req) => ({
   unread: await count('notifications', { user_id: req.user.id, read_at: null }),
   rows: await find('notifications', { user_id: req.user.id }, { sort: { id: -1 }, limit: 50 }),

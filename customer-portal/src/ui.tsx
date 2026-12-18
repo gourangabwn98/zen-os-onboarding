@@ -24,7 +24,7 @@ export function ErrorBox({ error, onRetry }: { error?: ApiError | null; onRetry?
 }
 export function Loading({ error, onRetry }: { error?: ApiError; onRetry?(): void }) {
   const { t } = useT();
-  return error ? <ErrorBox error={error} onRetry={onRetry} /> : <div className="card center muted" aria-busy>{t('common.loading')}</div>;
+  return error ? <ErrorBox error={error} onRetry={onRetry} /> : <div aria-busy="true" aria-label={t('common.loading')}><div className="skeleton" /><div className="skeleton" /><div className="skeleton short" /></div>;
 }
 export function useAction() {
   const [busy, setBusy] = useState(false);
