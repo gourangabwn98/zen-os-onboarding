@@ -54,7 +54,7 @@ function Login({ onDone }: { onDone(me: Me): void }) {
   return (
     <AuthShell>
       <div className="card">
-        <h1>Zen OS</h1><p className="muted">eZentix Labs LLP · {t('Employee, Sales and Client Operations', 'কর্মী, বিক্রি ও গ্রাহক পরিচালনা')}</p>
+        <h1>Zen OS</h1><p className="muted">eZentix Labs LLP · {t('employee, Sales and Client Operations', 'কর্মী, বিক্রি ও গ্রাহক পরিচালনা')}</p>
         <form onSubmit={submit}>
           {mode !== 'reset' && input('email', t('Email', 'Email'), 'email', 'username')}
           {mode === 'reset' && input('token', t('Reset code from your administrator', 'Administrator-এর দেওয়া reset code'))}
