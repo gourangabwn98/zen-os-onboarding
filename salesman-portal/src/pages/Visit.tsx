@@ -4,7 +4,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CUSTOM_REQ_FIELDS, MODULES, MODULE_FIELDS, NEED, PRINTER_FIELDS, labelOf, type Field, type L } from '../../../shared/core';
+import { BUSINESS_CATEGORIES, CUSTOM_REQ_FIELDS, MODULES, MODULE_FIELDS, NEED, PRINTER_FIELDS, labelOf, type Field, type L } from '../../../shared/core';
+import { discoveryFor, isFood } from '../../../shared/playbook';
+import { Icon } from '../icons';
+import { Playbook } from './Help';
 import {
   ANDROID_FIELDS, BUSINESS_FIELDS, CONFIRM_FIELDS, CONFIRM_VISIT_FIELDS, CUSTOM_EXTRA, DATA_STEPS, GUIDES, INTRO_CHECKS, INTRO_CUSTOMER_FIELDS, INTRO_VISIT_FIELDS,
   PRINTING_FIELDS, PROBLEM_OPTIONS, PROBLEM_TEXT, REVIEW_STATUS, STEP_KEYS, TECH_FIELDS, progress, stepProblems, stepStatus,
@@ -12,7 +15,11 @@ import {
 } from '../../../shared/salesportal';
 import { api, ApiError, useLoad } from '../api';
 import { useT } from '../i18n';
-import { Badge, ErrorBox, Fields, Loading, Photos, Progress, StepBadge, day, useMe, when, type Errors } from '../ui';
+import { Badge, ErrorBox, Fields, Loading, Photos, Progress, Sheet, StepBadge, day, useMe, when, type Errors } from '../ui';
+
+const L2 = (en: string, bn: string) => [en, bn] as const;
+/** The discovery template depends on the customer's category (empty = restaurant, the original questions). */
+const withKind = (d: PortalData, cust: Record<string, any>): PortalData => ({ ...d, profile: { ...(d.profile ?? {}), business_kind: cust.business_category || undefined } });
 
 export function VisitWizard() {
   const { id } = useParams();
@@ -50,6 +57,7 @@ function Wizard({ visit, reload }: { visit: any; reload(): void }) {
   const [showGuide, setShowGuide] = useState(() => stepStatus(visit.steps, STEP_KEYS[firstOpen]) === 'not_started');
   const [showAll, setShowAll] = useState(false);
   const [done, setDone] = useState<{ reference: string; followup: string | null } | null>(null);
+  const [playbook, setPlaybook] = useState(false);
   const latest = useRef({ data, cust, version, dirty });
   latest.current = { data, cust, version, dirty };
 
@@ -101,7 +109,7 @@ function Wizard({ visit, reload }: { visit: any; reload(): void }) {
   };
   const leave = async () => { if (dirty && editable) await saveStep(key, false); nav(`/customers/${visit.customer.id}`); };
 
-  const problems = key === 'submit' ? [] : stepProblems(key, data, cust);
+  const problems = key === 'submit' ? [] : stepProblems(key, withKind(data, cust), cust);
   const showProblems = !!tried[key] || stepStatus(steps, key) === 'needs_attention';
   const errs = showProblems ? errorsFor(problems) : {};
   const prog = progress(steps);
@@ -115,15 +123,28 @@ function Wizard({ visit, reload }: { visit: any; reload(): void }) {
       <p>{t('v.reference')}: <b className="ref">{done.reference}</b></p>
       <p className="muted">{visit.customer.restaurant_name}</p>
       {done.followup && <p>{t('v.followupCreated')}: <b>{day(done.followup)}</b></p>}
+      <div className="card flat" style={{ textAlign: 'left' }}>
+        <b>{tl(L2('What happens next', 'এরপর কী হবে'))}</b>
+        <ol className="steps-ol">
+          <li>{tl(L2('Admin reviews your visit. You get a notification when it is approved or needs a correction.', 'Admin আপনার visit review করবেন। অনুমোদন বা সংশোধন হলে notification পাবেন।'))}</li>
+          <li>{tl(L2('Pre-Sales prepares the requirement document (CRD) from your answers.', 'আপনার উত্তর থেকে Pre-Sales চাহিদার document (CRD) তৈরি করবেন।'))}</li>
+          <li>{tl(L2('Meanwhile, keep the follow-up date you agreed with the customer.', 'এর মধ্যে গ্রাহকের সঙ্গে ঠিক করা follow-up-এর তারিখ মেনে চলুন।'))}</li>
+        </ol>
+      </div>
       <div className="actions"><Link className="button primary big" to="/">{t('v.backHome')}</Link><Link className="button" to={`/customers/${visit.customer.id}`}>{visit.customer.restaurant_name}</Link></div>
     </div>
   );
 
   return (
     <div className="wizard">
-      <div className="wtop">
-        <button type="button" className="back" onClick={leave}>← {visit.customer.restaurant_name}</button>
+      <div className="wtop vhead">
+        <div className="who">
+          <button type="button" className="back" onClick={leave}><Icon name="left" size="sm" />{editable ? tl(L2('Save & exit', 'Save করে বেরোন')) : tl(L2('Back', 'ফিরুন'))}</button>
+          <button type="button" className="soft" onClick={() => setPlaybook(true)}><Icon name="book" size="sm" />{tl(L2('Sales playbook', 'Sales playbook'))}</button>
+        </div>
+        <div className="hstack" style={{ marginTop: 4 }}><b className="grow">{visit.customer.restaurant_name}</b><span className="xs muted">{day(visit.created_at)}</span></div>
         <div className="row"><span className="small">{t('v.overall')}: <b>{prog.percent}%</b></span><Progress percent={prog.percent} label={t('v.overall')} /></div>
+        <div className="dots" aria-hidden>{STEP_KEYS.map((k, i) => <button key={k} type="button" tabIndex={-1} className={stepStatus(steps, k)} aria-current={i === idx ? 'step' : undefined} onClick={() => go(i)} title={tl(GUIDES[k].title)} />)}</div>
         <button type="button" className="steps-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
           {t('v.step')} {idx + 1} {t('v.of')} {STEP_KEYS.length}: <b>{tl(guide.title)}</b> <StepBadge status={stepStatus(steps, key)} /> <span aria-hidden>{showAll ? '▴' : '▾'}</span>
         </button>
@@ -137,11 +158,11 @@ function Wizard({ visit, reload }: { visit: any; reload(): void }) {
       {!editable && <div className="alert info">{t('v.readOnly')} {visit.reference && <>· {visit.reference}</>} {visit.review_status !== 'not_submitted' && <Badge value={visit.review_status} options={REVIEW_STATUS} />}</div>}
 
       <details className="guide" open={showGuide} onToggle={(e) => setShowGuide((e.target as HTMLDetailsElement).open)}>
-        <summary>💡 {t('v.guide')}</summary>
+        <summary><Icon name="help" size="sm" />{t('v.guide')}</summary>
         <dl>
           <dt>{t('g.what')}</dt><dd>{tl(guide.what)}</dd>
           <dt>{t('g.why')}</dt><dd>{tl(guide.why)}</dd>
-          <dt>{t('g.ask')}</dt><dd>{tl(guide.ask)}</dd>
+          <dt>{t('g.ask')}</dt><dd className="say">{tl(guide.ask)}</dd>
           <dt>{t('g.enter')}</dt><dd>{tl(guide.enter)}</dd>
           <dt>{t('g.check')}</dt><dd>{tl(guide.check)}</dd>
         </dl>
@@ -172,6 +193,7 @@ function Wizard({ visit, reload }: { visit: any; reload(): void }) {
           ? <button type="button" className="primary" onClick={complete} disabled={save.state === 'saving' || save.state === 'stale'}>{t('v.complete')} ✓</button>
           : <button type="button" onClick={() => go(idx + 1)} disabled={idx === STEP_KEYS.length - 1}>{t('v.next')} →</button>}
       </nav>
+      {playbook && <Sheet title={tl(L2('Sales playbook', 'Sales playbook'))} onClose={() => setPlaybook(false)}><p className="muted small">{tl(labelOf(BUSINESS_CATEGORIES, cust.business_category || 'restaurant'))}</p><Playbook category={cust.business_category || 'restaurant'} /></Sheet>}
     </div>
   );
 }
@@ -194,7 +216,7 @@ function StepBody(p: BodyProps) {
       <h3>{t('v.checklist')}</h3>
       <Fields prefix="chk" disabled={!ed} fields={INTRO_CHECKS} values={data.portal?.intro} onChange={(key, v) => p.setPortal('intro', key, v)} errors={p.errs} />
     </>;
-    case 'business': return <Fields prefix="biz" disabled={!ed} fields={BUSINESS_FIELDS} values={data.profile} onChange={(key, v) => p.setPart('profile', key, v)} errors={p.errs} />;
+    case 'business': return <Business {...p} />;
     case 'problems': {
       const pr = data.portal?.problems ?? {};
       return <>
@@ -225,6 +247,24 @@ function StepBody(p: BodyProps) {
   }
 }
 
+/** Step 2: the original restaurant questions, or the discovery template for the customer's business category. */
+function Business(p: BodyProps) {
+  const { tl } = useT();
+  const kind = p.cust.business_category || '';
+  const food = isFood(kind);
+  const tpl = discoveryFor(kind);
+  const profile = { ...(p.data.profile ?? {}), business_kind: kind || undefined };
+  const disc = (p.data.portal?.discovery ?? {}) as Record<string, any>;
+  const labels: Record<string, L> = food ? {} : { category: L2('Type of business (e.g. pharmacy, coaching centre)', 'ব্যবসার ধরন (যেমন ওষুধের দোকান, coaching centre)'), outlets: L2('Number of branches / locations', 'শাখা / জায়গার সংখ্যা'), daily_orders: L2('Approximate customers or orders per day', 'দিনে আনুমানিক গ্রাহক বা order'), order_method: L2('How customers buy or book today', 'এখন গ্রাহক কীভাবে কেনেন বা book করেন') };
+  return <>
+    <div className="alert info small"><Icon name="building" size="sm" /><span>{tl(L2('Questions for', 'যে ধরনের ব্যবসার প্রশ্ন'))}: <b>{tl(labelOf(BUSINESS_CATEGORIES, kind || 'restaurant'))}</b>{!kind && <> · {tl(L2('Set the business category in step 1 to see questions for other business types.', 'অন্য ধরনের ব্যবসার প্রশ্ন দেখতে ধাপ ১-এ ব্যবসার বিভাগ দিন।'))}</>}</span></div>
+    <div className="guide5"><div className="say"><div className="k"><Icon name="chat" size="sm" />{tl(L2('Opening line', 'শুরুর কথা'))}</div>{tl(tpl.opening)}</div></div>
+    <Fields prefix="biz" disabled={!p.editable} fields={BUSINESS_FIELDS} values={profile} labels={labels} onChange={(key, v) => p.setPart('profile', key, v)} errors={p.errs} />
+    {tpl.groups.map((g, i) => <div key={i} className="qgroup"><b>{tl(g.title)}{food && <span className="xs faint"> · {tl(L2('optional', 'ঐচ্ছিক'))}</span>}</b>
+      <Fields prefix={'disc-' + i} disabled={!p.editable} fields={g.fields} values={disc} onChange={(key, v) => p.setPortal('discovery', key, v)} errors={p.errs} /></div>)}
+  </>;
+}
+
 function LocationButton({ onFound }: { onFound(url: string): void }) {
   const { t } = useT();
   const [state, setState] = useState<'idle' | 'busy' | 'fail'>('idle');
@@ -246,6 +286,7 @@ function Modules(p: BodyProps) {
   const decided = Object.values(mods).filter((m: any) => m?.need).length;
   const set = (mk: string, k: string, v: any) => p.change((d) => ({ ...d, modules: { ...(d.modules ?? {}), [mk]: { ...((d.modules ?? {})[mk] ?? {}), [k]: v } } }));
   return <>
+    {!isFood(p.cust.business_category) && <div className="alert info small"><Icon name="list" size="sm" /><span>{tl(L2('Zen OS modules are built for restaurants. Choose any that apply, or skip this step and write the customer’s needs in “Additional Requirements”.', 'Zen OS module restaurant-এর জন্য তৈরি। যেগুলো কাজে লাগে বেছে নিন, নয়তো এই ধাপ বাদ দিয়ে “অতিরিক্ত চাহিদা”-য় গ্রাহকের চাহিদা লিখুন।'))}</span></div>}
     <p className="muted">{decided} {t('v.modulesChosen')}</p>
     {MODULES.map(([mk, label]) => {
       const m: any = mods[mk] ?? {};

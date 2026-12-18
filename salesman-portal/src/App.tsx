@@ -1,17 +1,24 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { api } from './api';
 import { usePrefs, useT } from './i18n';
+import { Icon } from './icons';
 import { ErrorBox, LangSwitch, MeContext, useAction, type Me } from './ui';
 import { Home } from './pages/Home';
-import { CustomerDetail, Customers, NewCustomer, PickCustomer } from './pages/Customers';
+import { Customers, NewCustomer, PickCustomer } from './pages/Customers';
+import { Workspace } from './pages/Workspace';
 import { VisitWizard } from './pages/Visit';
 import { Tasks } from './pages/Tasks';
+import { Followups } from './pages/Followups';
+import { Notifications } from './pages/Notifications';
 import { Profile } from './pages/Profile';
+import { Help, HelpArticle } from './pages/Help';
+import { Performance } from './pages/Performance';
+import { Onboarding } from './pages/Onboarding';
 
 function Brand() {
   const { t } = useT();
-  return <div className="brand"><img src="/sales/icon.svg" alt="" width={30} height={30} /><div>{t('app')}<small>{t('company')}</small></div></div>;
+  return <div className="brand"><span className="logo"><Icon name="spark" /></span><div>{t('app')}<small>{t('company')}</small></div></div>;
 }
 
 function Login({ onDone }: { onDone(me: Me): void }) {
@@ -21,7 +28,7 @@ function Login({ onDone }: { onDone(me: Me): void }) {
   const submit = (e: FormEvent) => { e.preventDefault(); run(async () => onDone(await api<Me>('/auth/login', v))); };
   return (
     <div className="auth">
-      <header><Brand /><LangSwitch /></header>
+      <header className="auth-head"><Brand /><LangSwitch /></header>
       <form className="card" onSubmit={submit}>
         <h1>{t('auth.title')}</h1>
         <p className="muted">{t('auth.sub')}</p>
@@ -50,22 +57,53 @@ export function ChangePassword({ onDone, inline }: { onDone(): void; inline?: bo
       <button className="primary big" type="submit" disabled={busy}>{t('common.save')}</button>
     </form>
   );
-  return inline ? form : <div className="auth"><header><Brand /><LangSwitch /></header>{form}</div>;
+  return inline ? form : <div className="auth"><header className="auth-head"><Brand /><LangSwitch /></header>{form}</div>;
+}
+
+/** Unread notifications for the bell, refreshed on every page change and when the app comes back to the front. */
+function useUnread(path: string) {
+  const [n, setN] = useState(0);
+  const load = useCallback(() => { api('/notifications').then((r) => setN(r.unread ?? 0)).catch(() => {}); }, []);
+  useEffect(load, [path, load]);
+  useEffect(() => {
+    const onShow = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('ezx-notes-changed', load);
+    return () => { document.removeEventListener('visibilitychange', onShow); window.removeEventListener('ezx-notes-changed', load); };
+  }, [load]);
+  return n;
 }
 
 function Shell({ me, children }: { me: Me; children: ReactNode }) {
-  const { t } = useT();
+  const { t, tl } = useT();
   const loc = useLocation();
+  const nav = useNavigate();
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
-  const inVisit = loc.pathname.startsWith('/visits/');
-  const tabs: [string, string, string][] = [['/', '⌂', t('nav.home')], ['/customers', '☰', t('nav.customers')], ['/new', '+', t('nav.new')], ['/tasks', '✓', t('nav.tasks')], ['/profile', '☺', t('nav.profile')]];
+  const focus = loc.pathname.startsWith('/visits/'); // the guided visit is distraction-free
+  const unread = useUnread(loc.pathname);
+  const tabs: [string, string, string][] = [['/', 'home', t('nav.home')], ['/customers', 'users', tl(['Customers', 'গ্রাহক'])], ['/tasks', 'tasks', t('nav.tasks')], ['/followups', 'calendar', tl(['Follow-ups', 'Follow-up'])], ['/profile', 'user', t('nav.profile')]];
+  const more: [string, string, string][] = [['/notifications', 'bell', t('nav.notifications')], ['/performance', 'chart', tl(['My performance', 'আমার কাজের হিসাব'])], ['/help', 'book', tl(['Help & Learning', 'সাহায্য ও শেখা'])]];
   return (
     <MeContext.Provider value={me}>
-      <div className={`app ${inVisit ? 'in-visit' : ''}`}>
-        <header className="top"><Brand /><LangSwitch /></header>
-        <main>{children}</main>
-        {!inVisit && <nav className="bottom" aria-label={t('nav.home')}>
-          {tabs.map(([to, icon, label]) => <NavLink key={to} to={to} end={to === '/'} className={to === '/new' ? 'fab' : ''}><span aria-hidden>{icon}</span>{label}</NavLink>)}
+      <div className={`app ${focus ? 'focus' : ''}`}>
+        {!focus && <nav className="sidenav" aria-label={tl(['Main menu', 'প্রধান menu'])}>
+          <Brand />
+          {[...tabs, ...more].map(([to, icon, label]) => <NavLink key={to} to={to} end={to === '/'}><Icon name={icon} />{label}{to === '/notifications' && unread > 0 && <span className="count">{unread}</span>}</NavLink>)}
+          <div className="foot">eZentix Labs LLP</div>
+        </nav>}
+        <div className="content">
+          <header className="topbar">
+            <Brand />
+            <span className="spacer" />
+            {!focus && <button type="button" className="iconbtn" onClick={() => nav('/notifications')} aria-label={`${t('nav.notifications')}${unread ? ` (${unread})` : ''}`}>
+              <Icon name="bell" />{unread > 0 && <span className="dot">{unread > 99 ? '99+' : unread}</span>}
+            </button>}
+            <LangSwitch />
+          </header>
+          <main>{children}</main>
+        </div>
+        {!focus && <nav className="bottomnav" aria-label={tl(['Main menu', 'প্রধান menu'])}>
+          {tabs.map(([to, icon, label]) => <NavLink key={to} to={to} end={to === '/'}><span className="pill"><Icon name={icon} /></span>{label}</NavLink>)}
         </nav>}
       </div>
     </MeContext.Provider>
@@ -85,21 +123,30 @@ export function App() {
     return () => window.removeEventListener('ezx-signed-out', out);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const signOut = () => api('/auth/logout', {}).finally(() => setMe(null));
-  if (me === undefined) return <div className="auth"><p className="muted center">{t('common.loading')}</p></div>;
+  if (me === undefined) return <div className="auth"><div className="skeleton" style={{ maxWidth: 440, margin: '20vh auto' }} /></div>;
   if (!me) return <Login onDone={signedIn} />;
   if (me.must_change_password) return <ChangePassword onDone={load} />;
   if (!me.permissions.includes('visits.create'))
-    return <div className="auth"><header><Brand /><LangSwitch /></header><div className="card"><p>{t('auth.notSales')}</p><div className="actions"><a className="button primary" href="/">{t('auth.openAdmin')}</a><button type="button" onClick={signOut}>{t('auth.signout')}</button></div></div></div>;
+    return <div className="auth"><header className="auth-head"><Brand /><LangSwitch /></header><div className="card"><p>{t('auth.notSales')}</p><div className="actions"><a className="button primary" href="/">{t('auth.openAdmin')}</a><button type="button" onClick={signOut}>{t('auth.signout')}</button></div></div></div>;
+  const finished = (at: string | null) => setMe({ ...me, onboarded_at: at });
+  // First sign-in: the guided introduction comes before anything else. Completion is stored on the server.
+  if (!me.onboarded_at) return <MeContext.Provider value={me}><Onboarding onFinish={finished} /></MeContext.Provider>;
   return (
     <Shell me={me}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/customers" element={<Customers />} />
         <Route path="/customers/new" element={<NewCustomer />} />
-        <Route path="/customers/:id" element={<CustomerDetail />} />
+        <Route path="/customers/:id" element={<Workspace />} />
         <Route path="/new" element={<PickCustomer />} />
         <Route path="/visits/:id" element={<VisitWizard />} />
         <Route path="/tasks" element={<Tasks />} />
+        <Route path="/followups" element={<Followups />} />
+        <Route path="/notifications" element={<Notifications />} />
+        <Route path="/performance" element={<Performance />} />
+        <Route path="/help" element={<Help />} />
+        <Route path="/help/:key" element={<HelpArticle />} />
+        <Route path="/welcome" element={<Onboarding replay onFinish={finished} />} />
         <Route path="/profile" element={<Profile onSignOut={signOut} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

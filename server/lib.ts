@@ -12,7 +12,7 @@ export const forbidden = () => new AppError(403, 'forbidden', ['You do not have 
 export const notFound = () => new AppError(404, 'not_found', ['Record not found.', 'Record পাওয়া যায়নি।']);
 export const conflict = (en: string, bn: string, details?: unknown) => new AppError(409, 'conflict', [en, bn], details);
 
-export interface User { id: number; email: string; name: string; role: string; active: boolean; must_change_password: boolean; language?: 'en' | 'bn'; perms: Set<string> }
+export interface User { id: number; email: string; name: string; role: string; active: boolean; must_change_password: boolean; language?: 'en' | 'bn'; onboarded_at?: Date | null; perms: Set<string> }
 declare global { namespace Express { interface Request { user: User } } }
 
 export const h = (fn: (req: Request, res: Response) => Promise<unknown>): RequestHandler => (req, res, next: NextFunction) => {

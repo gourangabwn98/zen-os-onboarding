@@ -79,3 +79,82 @@ Existing endpoints reused: sign-in, `POST /customers`, `POST /customers/:id/visi
 - **Installable app**: a web manifest and icon are included so Chrome can "Add to Home screen". There is no service worker, so there is no offline cache.
 - **Push updates**: the admin pages poll every 15 s.
 - The Admin Panel's own language choice still lives in the browser; the stored per-employee language is applied by the Salesman Portal.
+
+---
+
+# Salesman Portal 2.0 — self-guided assistant
+
+The portal now tells the salesperson what to do next, why, and how — calculated from real records.
+
+## How "next best action" works
+
+`shared/lifecycle.ts` is a pure function (no database): the server builds a **snapshot** of one customer from persisted records
+(status, own draft visit, latest submitted visit and its review, open follow-ups, CRD, quotation, agreement, project, issued
+invoices, tickets, feedback) and `nextAction()` returns one action with: title, why, how to complete, button target,
+**owner** (you / Admin / customer / project team), priority, due date and — when the salesperson cannot act — a
+**blocked** explanation (e.g. *"A quotation cannot be prepared yet because the requirement document (CRD) is not approved."*).
+Actions needing a permission the role lacks go to the team instead. `journey()` maps the same records to 11 lifecycle
+stages (Lead → Contact → Visit → Requirements → Proposal → Quotation → Agreement → Payment → Development → Delivery → Support).
+The official 16-stage process (`server/workflow.ts`) is unchanged and shown alongside in the customer's Journey tab.
+Nothing in the engine changes data; it is covered by `tests/lifecycle.engine.unit.test.ts`.
+
+## Screens
+
+| Screen | What it does |
+|---|---|
+| Onboarding (first sign-in) | Welcome · How it works · Basics · Practice with a **SAMPLE** customer (no API writes) · Ready. Stored in `users.onboarded_at`, so it never repeats on another phone. Replay: Profile → Help & Learning. |
+| Home | Greeting, date, **Your next best action** (with why / blocker), quick actions, today's visits and follow-ups, waiting for you, leads in progress, waiting for Admin/team, this week, recent work. |
+| Customers | Own customers only, search, Leads / Customers / Lost, stage, progress and next action per card, "Load more" paging. |
+| Add lead | Business name, contact, phone, email, **business category**, location, source, **interested in**, notes, next follow-up. Duplicates are warned; adding anyway needs a reason and notifies management. |
+| Customer workspace | Header (contact, owner, status, journey, next action, Call / Record conversation / Visit / Ask Admin). Tabs: Overview, Journey (+ stage guide: what / why / what to say / what to collect / how / who approves), Visits, Requirements, Documents, Proposals & Quotations, Agreements, Payments, Project, Follow-ups, Communication, Support, Timeline. |
+| Guided visit | As before (server-validated steps, autosave, version check, resume on any phone) plus: step dots, Save & exit, **Sales playbook** sheet (opening line, questions, objections, customer FAQs), and **business-category discovery** questions in step 2. |
+| Tasks | One calculated action per customer, grouped: Today, Visits, Requirements, Admin review, Customer approval, Proposal, Quotation, Agreement, Payment, Delivery, Support. |
+| Follow-ups | Due today, Overdue, Upcoming, Waiting for customer, Waiting for Admin, Completed. Call, Record, Done (with next date) / Reschedule (with reason), Ask Admin. |
+| Notifications | Bell with unread count; tapping opens the customer or visit and marks it read. |
+| Performance | Leads, conversations, visits, requirements, quotations shared, conversions, payments verified, follow-ups — this week vs last, month, 8-week chart. Real records only. |
+| Help & Learning | 12 illustrated how-to guides, playbook per business type, guide for every journey stage. Bengali and English. |
+
+Mobile bottom navigation: Home · Customers · Tasks · Follow-ups · Profile. Desktop (≥ 1024 px): sidebar.
+
+## Business categories and discovery templates
+
+`customers.business_category` (restaurant, retail, healthcare, education, manufacturing, service, other) chooses the
+discovery questions (`shared/playbook.ts`, stored in `visits.data.portal.discovery`). The server copies the category into
+`visits.data.profile.business_kind` from the **customer record** on every step save and on submit. Restaurant-only
+questions (tables, dine-in, takeaway, online, delivery, kitchen) have `showIf: business_kind in ['', 'restaurant']`, so
+older visits and customers without a category behave exactly as before. Zen OS modules are required for restaurants and
+optional for other categories.
+
+## API added (all need `visits.create`; customers outside the user's access answer 404)
+
+| Method & path | Purpose |
+|---|---|
+| `GET /sp/home` | next best action, counts, today, waiting lists, leads, recent work, this week |
+| `GET /sp/tasks` | one calculated action per own customer |
+| `GET /sp/my-customers?kind=&search=&limit=&skip=` | own customers with stage, progress and next action |
+| `GET /sp/customers/:id/workspace` | full lifecycle of one visible customer; quotation/agreement data only with `quotation.view`, invoice amounts only with `invoice.view` |
+| `POST /sp/customers/:id/log` | record a call/meeting/message/email with outcome; early statuses only (new→contacted→interested, or lost with a reason); optional next follow-up. Owner only. |
+| `POST /sp/customers/:id/help` | "Ask Admin for help": notifies holders of `sales.review`, saved in the timeline |
+| `GET /sp/followups` | grouped follow-ups with last interaction and recommended action |
+| `POST /sp/followups/:id/reschedule` · `/complete` | move (today or later, with reason) · complete with outcome and optional next date (only once) |
+| `GET /sp/performance` | personal metrics from real records |
+| `PUT /sp/onboarding` | `{ done: true|false }` |
+
+Also changed: `/auth/me` returns `onboarded_at`; the customer's owner is notified when Finance records a payment and when
+an approval on their customer is decided; adding a duplicate lead on purpose notifies reviewers and logs the reason.
+
+## Tests
+
+- `tests/lifecycle.engine.unit.test.ts` — engine, journey, playbook and discovery rules (no database).
+- `tests/salesassist.test.ts` — real MongoDB test database: onboarding across devices, conversation logging, next actions
+  through a real visit and Admin approval, follow-ups, IDOR/ownership, permission-gated money data, reassignment,
+  duplicates, help requests, performance, timeline integrity.
+- `tests/salesportal.browser.mjs` — real Chrome against a running server: 360×740, 390×844, 1366×768; no horizontal
+  scroll, no clipped controls, touch targets, onboarding persistence, language switch keeps unsaved answers, cross-device
+  visit resume. Usage is in the file header.
+
+## Still not included
+
+Offline work (no service worker), push notifications (in-app only), direct customer messaging by salespeople (messages are
+sent by the system on Admin actions using approved templates; salespeople use "Ask Admin for help"), and quotation /
+agreement / CRD editing inside the portal (the action button opens the Admin Panel page for roles that have the permission).

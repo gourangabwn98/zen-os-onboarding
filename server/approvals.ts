@@ -156,6 +156,8 @@ approvals.post('/approvals/:id/decide', h(async (req) => tx(async () => {
   const label = labelOf(APPROVAL_TYPES, a.type);
   await activity(a.customer_id, 'approval', `${label[0]} ${req.body.decision}: ${a.title}`, req.user.id);
   await audit(req, `approval.${req.body.decision}`, a.entity_type, a.entity_id, { approval: a.id, type: a.type, comments, new_status: newStatus });
-  await notify([a.requested_by], 'approval_decided', [`${label[0]} ${req.body.decision}: ${a.title}`, `${label[1]} — ${ok ? 'অনুমোদিত' : 'বাতিল'}: ${a.title}`], `/customers/${a.customer_id}`);
+  // The requester and the customer's salesperson (owner) both hear about the decision.
+  const owner = (await one('customers', { id: a.customer_id }, { projection: { assigned_to: 1 } }))?.assigned_to;
+  await notify([a.requested_by, owner], 'approval_decided', [`${label[0]} ${req.body.decision}: ${a.title}`, `${label[1]} — ${ok ? 'অনুমোদিত' : 'বাতিল'}: ${a.title}`], `/customers/${a.customer_id}`);
   return { ok: true, new_status: newStatus };
 })));

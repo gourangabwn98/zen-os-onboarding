@@ -1,53 +1,47 @@
-import { Link, useSearchParams } from 'react-router-dom';
-import { REVIEW_STATUS } from '../../../shared/salesportal';
-import { api, useLoad } from '../api';
+/**
+ * Task Center: one calculated next action per customer (GET /sp/tasks), grouped by category.
+ * "Today" holds anything urgent, due today or overdue that is the salesperson's own job. Waiting tasks say who
+ * the customer is waiting for and, when the salesperson cannot act, exactly why.
+ */
+import { useSearchParams } from 'react-router-dom';
+import { TASK_CATEGORIES, TASK_CATEGORY_LABEL, type TaskCategory } from '../../../shared/lifecycle';
+import { TaskCard } from '../actions';
+import { useLoad } from '../api';
 import { useT } from '../i18n';
-import { Badge, Loading, Section, day, when } from '../ui';
-import { DraftItem, FollowupItem } from './Home';
+import { Empty, Loading } from '../ui';
 
-const reviewTone = (s: string) => (s === 'approved' ? 'good' : s === 'pending' ? 'warn' : 'bad');
+const L2 = (en: string, bn: string) => [en, bn] as const;
 
 export function Tasks() {
-  const { t, lang } = useT();
+  const { tl } = useT();
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'done' ? 'done' : 'pending';
-  const { data: d, error, reload } = useLoad('/sp/dashboard');
-  const notes = useLoad('/notifications');
-  if (!d) return <Loading error={error} onRetry={reload} />;
-  const pendingCount = d.drafts.length + d.overdue_followups.length + d.today_followups.length;
+  const { data: d, error, reload } = useLoad('/sp/tasks');
+  if (!d) return <><h1>{tl(L2('Tasks', 'কাজ'))}</h1><Loading error={error} onRetry={reload} /></>;
+  const tasks: any[] = d.tasks;
+  // A task due today shows under "Today" only, so nothing is listed twice.
+  const inCat = (c: TaskCategory) => (c === 'today' ? tasks.filter((t) => t.today) : tasks.filter((t) => t.action.category === c && !t.today));
+  const counts = Object.fromEntries(TASK_CATEGORIES.map((c) => [c, inCat(c).length])) as Record<TaskCategory, number>;
+  const cats = TASK_CATEGORIES.filter((c) => c === 'today' || counts[c] > 0);
+  const sel = (params.get('cat') as TaskCategory) ?? 'today';
+  const cat = cats.includes(sel) ? sel : 'today';
+  const list = inCat(cat);
+  const mine = list.filter((t) => t.action.owner === 'me');
+  const waiting = list.filter((t) => t.action.owner !== 'me');
   return (
     <>
-      <h1>{t('nav.tasks')}</h1>
-      <div className="tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'pending'} onClick={() => setParams({})}>{t('nav.pending')} ({pendingCount})</button>
-        <button type="button" role="tab" aria-selected={tab === 'done'} onClick={() => setParams({ tab: 'done' })}>{t('nav.completed')}</button>
+      <h1>{tl(L2('Tasks', 'কাজ'))}</h1>
+      <p className="muted small">{tl(L2('Calculated from each customer’s real status. Finish a task and the next one appears by itself.', 'প্রতিটি গ্রাহকের আসল অবস্থা থেকে হিসাব করা। একটি কাজ শেষ করলে পরেরটি নিজেই আসবে।'))}</p>
+      <div className="chips" role="tablist" aria-label={tl(L2('Task categories', 'কাজের বিভাগ'))}>
+        {cats.map((c) => <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => setParams(c === 'today' ? {} : { cat: c }, { replace: true })}>{tl(TASK_CATEGORY_LABEL[c])} <span className="n">{counts[c]}</span></button>)}
       </div>
-      {tab === 'pending' ? <>
-        {!pendingCount && <p className="muted center">{t('tasks.none')}</p>}
-        {d.corrections.length > 0 && <Section title={<span className="tone-bad">{t('home.corrections')}</span>}><ul className="list">{d.corrections.map((v: any) => <DraftItem key={v.id} v={v} />)}</ul></Section>}
-        {(d.overdue_followups.length + d.today_followups.length) > 0 && <Section title={t('c.followups_due')}><ul className="list">{[...d.overdue_followups, ...d.today_followups].map((f: any) => <FollowupItem key={f.id} f={f} />)}</ul></Section>}
-        {d.drafts.length > 0 && <Section title={t('nav.drafts')}><ul className="list">{d.drafts.map((v: any) => <DraftItem key={v.id} v={v} />)}</ul></Section>}
-      </> : <>
-        <Section title={t('c.visits_completed')}>
-          {!d.completed.length ? <p className="muted">{t('v.none')}</p> : <ul className="list">{d.completed.map((v: any) => (
-            <li key={v.id} className="item"><Link to={`/visits/${v.id}`}><b>{v.restaurant_name}</b><span className="muted">{v.reference} · {when(v.submitted_at)}</span>{v.review_note && <span className="small pre">{v.review_note}</span>}</Link>
-              <Badge value={v.review_status} options={REVIEW_STATUS} tone={reviewTone(v.review_status)} /></li>
-          ))}</ul>}
-        </Section>
-        <Section title={t('cust.followups')}>
-          {!d.done_followups.length ? <p className="muted">{t('v.none')}</p> : <ul className="list">{d.done_followups.map((f: any) => <li key={f.id} className="item"><Link to={`/customers/${f.customer_id}`}><b>{f.restaurant_name}</b><span className="muted">{day(f.done_at)} · {f.outcome}</span></Link></li>)}</ul>}
-        </Section>
+      {!list.length ? <Empty icon="check" title={cat === 'today' ? tl(L2('Nothing urgent today', 'আজ জরুরি কিছু নেই')) : tl(L2('No tasks here', 'এখানে কোনো কাজ নেই'))}
+        text={cat === 'today' ? tl(L2('Check the other categories, or add a new lead.', 'অন্য বিভাগগুলো দেখুন, বা নতুন Lead যোগ করুন।')) : undefined} /> : <>
+        {mine.length > 0 && <ul className="list">{mine.map((t) => <TaskCard key={t.customer.id} item={t} today={d.today} onDone={reload} />)}</ul>}
+        {waiting.length > 0 && <>
+          <h3>{tl(L2('Waiting for someone else', 'অন্য কারো অপেক্ষায়'))}</h3>
+          <ul className="list">{waiting.map((t) => <TaskCard key={t.customer.id} item={t} today={d.today} onDone={reload} />)}</ul>
+        </>}
       </>}
-      <Section title={t('nav.notifications')} actions={notes.data?.unread ? <button type="button" onClick={() => api('/notifications/read', {}).then(notes.reload)}>{t('tasks.markRead')}</button> : undefined}>
-        {!notes.data ? <Loading error={notes.error} /> : !notes.data.rows.length ? <p className="muted">{t('v.none')}</p> : <ul className="list">
-          {notes.data.rows.slice(0, 20).map((n: any) => {
-            const visit = /^\/visits\/(\d+)/.exec(n.link)?.[1];
-            const cust = /^\/customers\/(\d+)/.exec(n.link)?.[1];
-            const body = <><b className={n.read_at ? '' : 'unread'}>{lang === 'bn' ? n.message_bn : n.message_en}</b><span className="muted small">{when(n.created_at)}</span></>;
-            return <li key={n.id} className="item">{visit ? <Link to={`/visits/${visit}`}>{body}</Link> : cust ? <Link to={`/customers/${cust}`}>{body}</Link> : <span className="col">{body}</span>}</li>;
-          })}
-        </ul>}
-      </Section>
     </>
   );
 }

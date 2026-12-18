@@ -1,11 +1,13 @@
 /** Small, touch-friendly building blocks for the portal. */
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Icon } from './icons';
+import { STAGE_KEYS, STAGE_TITLES, type Journey, type StageState } from '../../shared/lifecycle';
 import { isVisible, labelOf, type Field, type L, type Opt } from '../../shared/core';
 import { STEP_STATUS, type StepStatus } from '../../shared/salesportal';
 import { api, ApiError, shrinkPhoto } from './api';
 import { usePrefs, useT, type Key, type Lang } from './i18n';
 
-export interface Me { id: number; email: string; name: string; role: string; language: Lang; must_change_password: boolean; permissions: string[] }
+export interface Me { id: number; email: string; name: string; role: string; language: Lang; must_change_password: boolean; onboarded_at: string | null; permissions: string[] }
 export const MeContext = createContext<Me>(null!);
 export const useMe = () => useContext(MeContext);
 
@@ -31,7 +33,7 @@ export function ErrorBox({ error, onRetry }: { error?: ApiError | null; onRetry?
 }
 export function Loading({ error, onRetry }: { error?: ApiError; onRetry?(): void }) {
   const { t } = useT();
-  return error ? <ErrorBox error={error} onRetry={onRetry} /> : <p className="muted center" aria-busy>{t('common.loading')}</p>;
+  return error ? <ErrorBox error={error} onRetry={onRetry} /> : <div aria-busy aria-label={t('common.loading')}><div className="skeleton" /><div className="skeleton" /><div className="skeleton" style={{ opacity: .6 }} /></div>;
 }
 
 /** Runs an action once at a time and keeps its error. */
@@ -72,7 +74,7 @@ export function Section({ title, children, actions }: { title?: ReactNode; child
 /* ---------- form fields from shared specs ---------- */
 export type Errors = Record<string, string | undefined>;
 const isYesOnly = (f: Field) => f.type === 'select' && f.options?.length === 1 && f.options[0][0] === 'yes';
-export function FieldInput({ f, value, onChange, error, id, label }: { f: Field; value: any; onChange(v: any): void; error?: string; id: string; label?: L }) {
+export function FieldInput({ f, value, onChange, error, id, label, hint }: { f: Field; value: any; onChange(v: any): void; error?: string; id: string; label?: L; hint?: L }) {
   const { t, tl } = useT();
   const text = tl(label ?? f.label);
   const msg = error && t(error === 'required' ? 'common.required' : error === 'too_long' ? 'common.tooLong' : 'common.invalid');
@@ -98,16 +100,17 @@ export function FieldInput({ f, value, onChange, error, id, label }: { f: Field;
   return (
     <div className={`field ${error ? 'invalid' : ''}`}>
       <label htmlFor={id} id={id + '-l'}>{text}{f.required && <b className="req" aria-hidden> *</b>}</label>
+      {hint && <span className="hint" id={id + '-h'}>{tl(hint)}</span>}
       {control}
       {msg && <small className="err">{msg}</small>}
     </div>
   );
 }
-export function Fields({ fields, values, onChange, errors, prefix, labels, disabled }: {
-  fields: readonly Field[]; values: Record<string, any> | undefined; onChange(k: string, v: any): void; errors?: Errors; prefix: string; labels?: Record<string, L>; disabled?: boolean;
+export function Fields({ fields, values, onChange, errors, prefix, labels, hints, disabled }: {
+  fields: readonly Field[]; values: Record<string, any> | undefined; onChange(k: string, v: any): void; errors?: Errors; prefix: string; labels?: Record<string, L>; hints?: Record<string, L>; disabled?: boolean;
 }) {
   const v = values ?? {};
-  return <fieldset className="fields" disabled={disabled}>{fields.filter((f) => isVisible(f, v)).map((f) => <FieldInput key={f.key} f={f} id={`${prefix}-${f.key}`} value={v[f.key]} onChange={(x) => onChange(f.key, x)} error={errors?.[f.key]} label={labels?.[f.key]} />)}</fieldset>;
+  return <fieldset className="fields" disabled={disabled}>{fields.filter((f) => isVisible(f, v)).map((f) => <FieldInput key={f.key} f={f} id={`${prefix}-${f.key}`} value={v[f.key]} onChange={(x) => onChange(f.key, x)} error={errors?.[f.key]} label={labels?.[f.key]} hint={hints?.[f.key]} />)}</fieldset>;
 }
 
 /* ---------- photos for a visit step ---------- */
@@ -145,3 +148,69 @@ export function Stat({ value, label, tone, onClick }: { value: number | undefine
   const body = <><b>{value ?? '–'}</b><span>{t(label)}</span></>;
   return onClick ? <button type="button" className={`stat ${tone ?? ''}`} onClick={onClick}>{body}</button> : <div className={`stat ${tone ?? ''}`}>{body}</div>;
 }
+
+/* ================= Salesman Portal 2.0 building blocks ================= */
+
+/** The Admin Panel lives at "/" on the same site (production); in development it runs on its own port. */
+export const adminHref = (path: string) => ((import.meta as any).env?.DEV ? `http://localhost:5173${path}` : path);
+
+/** Bottom sheet dialog: closes on backdrop tap or Escape. Focus moves into it when it opens. */
+export function Sheet({ title, onClose, children }: { title: ReactNode; onClose(): void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    ref.current?.querySelector<HTMLElement>('input, textarea, select, button:not(.ghost)')?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', key);
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', key); document.body.style.overflow = ''; prev?.focus?.(); };
+  }, [onClose]);
+  return (
+    <div className="sheet-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} ref={ref}>
+        <div className="grab" aria-hidden />
+        <div className="row"><h2 style={{ margin: 0 }}>{title}</h2><button type="button" className="ghost icon" onClick={onClose} aria-label="Close"><Icon name="x" /></button></div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Empty({ icon = 'spark', title, text, children }: { icon?: string; title: ReactNode; text?: ReactNode; children?: ReactNode }) {
+  return <div className="empty"><div className="art"><Icon name={icon} size="lg" /></div><b>{title}</b>{text && <p className="muted small">{text}</p>}{children}</div>;
+}
+
+export function SectionTitle({ icon, title, action }: { icon?: string; title: ReactNode; action?: ReactNode }) {
+  return <div className="section-title"><h2>{icon && <Icon name={icon} size="sm" />}{title}</h2>{action}</div>;
+}
+
+const STATE_CLASS: Record<StageState, string> = { done: 'done', current: 'cur', waiting_admin: 'wait', waiting_customer: 'wait', waiting_team: 'wait', pending: '', closed: '' };
+/** The customer's lifecycle as a horizontal stepper. */
+export function JourneyBar({ journey }: { journey: Journey }) {
+  const { tl } = useT();
+  return (
+    <div className="journey" role="list" aria-label="Customer journey">
+      {journey.stages.map((s, i) => (
+        <div key={s.key} role="listitem" className={`st ${STATE_CLASS[s.state]}`} aria-current={s.key === journey.current ? 'step' : undefined}>
+          <span className="node">{s.done ? <Icon name="check" size="sm" /> : i + 1}</span>{tl(STAGE_TITLES[s.key])}
+        </div>
+      ))}
+    </div>
+  );
+}
+export { STAGE_KEYS };
+
+/** "Today", "Tomorrow", "3 days late", or a date. */
+export function useDue() {
+  const { tl } = useT();
+  return (due: string | null | undefined, today: string) => {
+    if (!due) return '';
+    const diff = Math.round((Date.parse(due + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000);
+    if (diff === 0) return tl(['Today', 'আজ']);
+    if (diff === 1) return tl(['Tomorrow', 'আগামীকাল']);
+    if (diff < 0) return tl([`${-diff} day${diff === -1 ? '' : 's'} late`, `${-diff} দিন দেরি`]);
+    if (diff < 7) return tl([`In ${diff} days`, `${diff} দিন পরে`]);
+    return day(due);
+  };
+}
+export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';

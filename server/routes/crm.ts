@@ -56,7 +56,13 @@ crm.post('/customers', need('customers.create'), h(async (req) => tx(async () =>
   await insert('customer_assignments', { customer_id: c.id, from_user: null, to_user: assigned, changed_by: req.user.id, reason: 'Created' });
   if (data.followup_date) await insert('followups', { customer_id: c.id, due_date: data.followup_date, assigned_to: assigned, note: 'First follow-up', created_by: req.user.id });
   await activity(c.id, 'lead_created', `Lead created (source: ${data.lead_source})`, req.user.id);
-  await audit(req, 'customer.create', 'customer', c.id, dups.length ? { duplicate_override: dups.map((d) => d.id) } : undefined);
+  await audit(req, 'customer.create', 'customer', c.id, dups.length ? { duplicate_override: dups.map((d) => d.id), reason: optText(req.body.duplicate_reason, 300) } : undefined);
+  if (dups.length) {
+    // Possible duplicate added on purpose: management is told so they can merge or reassign.
+    const roles = (await find('role_permissions', { permission: 'sales.review' }, { projection: { role: 1 } })).map((r) => r.role);
+    const reviewers = (await find('users', { active: true, role: { $in: roles }, id: { $ne: req.user.id } }, { projection: { id: 1 } })).map((x) => x.id);
+    await notify(reviewers, 'duplicate_lead', [`Possible duplicate lead added by ${req.user.name}: ${c.restaurant_name}`, `${req.user.name} সম্ভাব্য একই Lead যোগ করেছেন: ${c.restaurant_name}`], `/customers/${c.id}`);
+  }
   if (assigned !== req.user.id) await notify([assigned], 'lead_assigned', [`New lead assigned: ${c.restaurant_name}`, `নতুন Lead পেলেন: ${c.restaurant_name}`], `/customers/${c.id}`);
   return { id: c.id };
 })));

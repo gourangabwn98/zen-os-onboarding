@@ -3,6 +3,7 @@
  * Shared by the server (validation, progress) and the portal (screens, guidance), so both always agree.
  * Visit answers are stored in the existing visits.data JSON; portal-only answers live under data.portal.
  */
+import { ALL_DISCOVERY_FIELDS, discoveryFields, isFood } from './playbook';
 import { CUSTOMER_FIELDS, CUSTOM_REQ_FIELDS, MODULE_FIELDS, PRINTER_FIELDS, VISIT_SECTIONS, validate, type Field, type L, type Opt, type VisitData } from './core';
 
 export const STEP_KEYS = ['intro', 'business', 'problems', 'tech', 'modules', 'printers', 'android', 'custom', 'confirm', 'submit'] as const;
@@ -56,12 +57,12 @@ export const CONFIRM_FIELDS: Field[] = [
   txt('next_action', 'Next action', 'পরের কাজ'),
 ];
 /** Every key the server keeps under data.portal. */
-export const PORTAL_PARTS: Record<string, Field[]> = { intro: INTRO_CHECKS, problems: [...PROBLEM_OPTIONS, ...PROBLEM_TEXT], custom_extra: CUSTOM_EXTRA, confirm: CONFIRM_FIELDS };
+export const PORTAL_PARTS: Record<string, Field[]> = { intro: INTRO_CHECKS, problems: [...PROBLEM_OPTIONS, ...PROBLEM_TEXT], custom_extra: CUSTOM_EXTRA, confirm: CONFIRM_FIELDS, discovery: ALL_DISCOVERY_FIELDS };
 
 /* ---------- which visit fields belong to which step ---------- */
 const section = (k: string) => VISIT_SECTIONS.find((s) => s.key === k)!.fields;
 const only = (fields: Field[], keys: string[]) => keys.map((k) => fields.find((f) => f.key === k)!);
-export const INTRO_CUSTOMER_KEYS = ['restaurant_name', 'owner_name', 'contact_person', 'phone', 'email', 'address', 'city', 'maps_url', 'business_type', 'outlets'];
+export const INTRO_CUSTOMER_KEYS = ['restaurant_name', 'owner_name', 'contact_person', 'phone', 'email', 'address', 'city', 'maps_url', 'business_category', 'business_type', 'outlets'];
 export const INTRO_CUSTOMER_FIELDS = only(CUSTOMER_FIELDS, INTRO_CUSTOMER_KEYS);
 export const INTRO_VISIT_FIELDS = only(section('info'), ['visit_at', 'visit_type', 'purpose']);
 export const BUSINESS_FIELDS = only(section('profile'), ['category', 'outlets', 'tables', 'daily_orders', 'peak_hours', 'dine_in', 'takeaway', 'online_orders', 'home_delivery', 'order_method', 'billing_method', 'kitchen_comm', 'inventory_process', 'staff_process', 'difficulties']);
@@ -73,7 +74,7 @@ export const CONFIRM_VISIT_FIELDS = only(section('info'), ['result', 'next_follo
 /** For each step: the visit-data paths it may write. Anything else in a step save is ignored. */
 export const STEP_PARTS: Record<Exclude<StepKey, 'submit'>, { info?: string[]; sections?: string[]; portal?: string[]; lists?: ('printers' | 'custom' | 'modules')[] }> = {
   intro: { info: ['visit_at', 'visit_type', 'purpose'], portal: ['intro'] },
-  business: { sections: ['profile'] },
+  business: { sections: ['profile'], portal: ['discovery'] },
   problems: { portal: ['problems'] },
   tech: { sections: ['tech'] },
   modules: { lists: ['modules'] },
@@ -101,7 +102,13 @@ export function stepProblems(key: StepKey, d: PortalData, customer?: Record<stri
       need('introduced', INTRO_CHECKS[0].label, p.intro?.introduced === 'yes');
       need('contacts', INTRO_CHECKS[3].label, p.intro?.contacts === 'yes');
       break;
-    case 'business': add(BUSINESS_FIELDS, d.profile); break;
+    case 'business': {
+      // Restaurant (or not recorded) keeps the original questions; other categories answer their own discovery questions.
+      const kind = (d.profile as any)?.business_kind;
+      add(BUSINESS_FIELDS, d.profile);
+      add(discoveryFields(kind), p.discovery as Record<string, unknown> | undefined);
+      break;
+    }
     case 'problems': {
       const chosen = PROBLEM_OPTIONS.filter((o) => p.problems?.[o.key] === 'yes');
       need('problems', ['Select at least one problem, or explain in the notes', 'অন্তত একটি সমস্যা বেছে নিন, বা নোটে লিখুন'], chosen.length > 0 || !!String(p.problems?.notes ?? '').trim());
@@ -111,7 +118,8 @@ export function stepProblems(key: StepKey, d: PortalData, customer?: Record<stri
     case 'tech': add(TECH_FIELDS, d.tech); break;
     case 'modules': {
       const chosen = Object.entries(d.modules ?? {}).filter(([, m]) => m?.need);
-      need('modules', ['Decide Required / Not Required / Future for at least one module', 'অন্তত একটি module-এ লাগবে / লাগবে না / ভবিষ্যতে বেছে নিন'], chosen.length > 0);
+      // Zen OS modules are restaurant modules: required for food businesses, optional for every other category.
+      if (isFood((d.profile as any)?.business_kind)) need('modules', ['Decide Required / Not Required / Future for at least one module', 'অন্তত একটি module-এ লাগবে / লাগবে না / ভবিষ্যতে বেছে নিন'], chosen.length > 0);
       for (const [k, m] of chosen) add(MODULE_FIELDS, m, k);
       break;
     }

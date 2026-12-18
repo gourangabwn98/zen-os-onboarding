@@ -17,6 +17,7 @@ import { insights } from './routes/insights';
 import { documents } from './routes/documents';
 import { files } from './routes/files';
 import { salesPortal } from './routes/salesportal';
+import { salesAssist } from './routes/salesassist';
 import { customerAdmin, customerPortal } from './routes/customerportal';
 import { commsAdmin } from './routes/commsadmin';
 import { projectDocs } from './routes/projectdocs';
@@ -58,7 +59,7 @@ export function createApp() {
   api.use(requireAuth);
   api.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
   api.use(noCredentials);
-  api.use(privateAuth, admin, crm, crd, approvals, sales, projects, finance, support, insights, documents, files, salesPortal, customerAdmin, commsAdmin, projectDocs);
+  api.use(privateAuth, admin, crm, crd, approvals, sales, projects, finance, support, insights, documents, files, salesPortal, salesAssist, customerAdmin, commsAdmin, projectDocs);
   api.use((_req, _res, next) => next(new AppError(404, 'not_found', ['Not found.', 'পাওয়া যায়নি।'])));
   app.use('/api', api);
 

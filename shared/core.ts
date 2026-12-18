@@ -158,12 +158,24 @@ const req = { required: true };
 export const TRI: Opt[] = [o('yes', 'Yes', 'হ্যাঁ'), o('no', 'No', 'না'), o('not_sure', 'Not Sure', 'নিশ্চিত নই')];
 export const LEAD_SOURCE: Opt[] = [o('field', 'Field visit', 'Field visit'), o('referral', 'Referral', 'পরিচিতের মাধ্যমে'), o('website', 'Website', 'Website'), o('phone', 'Phone call', 'Phone'), o('whatsapp', 'WhatsApp', 'WhatsApp'), o('social', 'Social media', 'Social media'), o('other', 'Other', 'অন্যান্য')];
 
+/** Business categories. The Salesman Portal shows discovery questions for the chosen category (shared/playbook.ts). */
+export const BUSINESS_CATEGORIES: Opt[] = [
+  o('restaurant', 'Restaurant / Food business', 'Restaurant / খাবারের ব্যবসা'), o('retail', 'Retail shop', 'খুচরো দোকান'),
+  o('healthcare', 'Healthcare / Clinic / Pharmacy', 'স্বাস্থ্য / Clinic / ওষুধের দোকান'), o('education', 'Education / Coaching', 'শিক্ষা / Coaching'),
+  o('manufacturing', 'Manufacturing / Workshop', 'উৎপাদন / কারখানা'), o('service', 'Service business', 'Service-এর ব্যবসা'), o('other', 'Other', 'অন্যান্য'),
+];
+export const INTERESTED_SERVICES: Opt[] = [
+  o('zen_os', 'Zen OS restaurant system', 'Zen OS restaurant system'), o('billing', 'Billing / POS software', 'Billing / POS software'), o('website', 'Website', 'Website'),
+  o('mobile_app', 'Mobile app', 'Mobile app'), o('custom_software', 'Custom software', 'Custom software'), o('not_sure', 'Not sure yet', 'এখনো ঠিক হয়নি'),
+];
+
 export const CUSTOMER_FIELDS: Field[] = [
   f('business_name', 'Customer / business name', 'গ্রাহক / ব্যবসার নাম', 'text', req), f('restaurant_name', 'Restaurant name', 'Restaurant-এর নাম', 'text', req),
   f('owner_name', 'Owner name', 'মালিকের নাম'), f('contact_person', 'Contact person', 'যোগাযোগের ব্যক্তি'),
   f('phone', 'Primary phone', 'প্রধান phone', 'phone', req), f('phone2', 'Secondary phone', 'দ্বিতীয় phone', 'phone'), f('email', 'Email', 'Email', 'email'),
   f('address', 'Full address', 'পুরো ঠিকানা', 'textarea'), f('city', 'City', 'শহর', 'text', req), f('district', 'District', 'জেলা'), f('state', 'State', 'রাজ্য'), f('pin', 'PIN code', 'PIN code', 'pin'),
   f('maps_url', 'Google Maps link', 'Google Maps link', 'url'), f('business_type', 'Business type', 'ব্যবসার ধরন'),
+  f('business_category', 'Business category', 'ব্যবসার বিভাগ', 'select', { options: BUSINESS_CATEGORIES }), f('interested_service', 'Interested in', 'কীসে আগ্রহী', 'select', { options: INTERESTED_SERVICES }),
   f('outlets', 'Number of outlets', 'Outlet সংখ্যা', 'number'), f('daily_orders', 'Approximate daily orders', 'দিনে আনুমানিক order', 'number'),
   f('current_system', 'Current restaurant system', 'এখনকার system'), f('problems', 'Current operational problems', 'এখনকার সমস্যা', 'textarea'),
   f('discovered_how', 'How they discovered Zen OS', 'Zen OS-এর কথা কীভাবে জানলেন'), f('lead_source', 'Lead source', 'Lead-এর উৎস', 'select', { options: LEAD_SOURCE, required: true }),
@@ -172,6 +184,8 @@ export const CUSTOMER_FIELDS: Field[] = [
 
 export interface Section { key: string; title: L; hint?: L; fields: Field[] }
 const WANTS = { key: 'wants_android_print', in: ['yes', 'not_sure'] };
+/** Restaurant-only questions: shown (and required) when the business category is restaurant or not recorded, as before. */
+const FOOD = { key: 'business_kind', in: ['', 'restaurant'] };
 export const VISIT_SECTIONS: Section[] = [
   { key: 'info', title: ['Visit information', 'Visit-এর তথ্য'], fields: [
     f('visit_at', 'Visit date and time', 'Visit-এর তারিখ ও সময়', 'datetime', req),
@@ -183,11 +197,13 @@ export const VISIT_SECTIONS: Section[] = [
     f('concerns', 'Customer concerns', 'গ্রাহকের উদ্বেগ', 'textarea'),
   ] },
   { key: 'profile', title: ['Restaurant business profile', 'Restaurant-এর ব্যবসার বিবরণ'], fields: [
+    f('business_kind', 'Business category', 'ব্যবসার বিভাগ', 'select', { options: BUSINESS_CATEGORIES }),
     f('category', 'Restaurant category', 'Restaurant-এর ধরন', 'text', req), f('outlets', 'Number of outlets', 'Outlet সংখ্যা', 'number', req),
-    f('tables', 'Number of tables', 'Table সংখ্যা', 'number'), f('daily_orders', 'Approximate daily orders', 'দিনে আনুমানিক order', 'number'), f('peak_hours', 'Peak operating hours', 'ব্যস্ত সময়'),
-    f('dine_in', 'Dine-in', 'বসে খাওয়া', 'tri', req), f('takeaway', 'Takeaway', 'Takeaway', 'tri', req), f('online_orders', 'Online orders', 'Online order', 'tri', req), f('home_delivery', 'Home delivery', 'Home delivery', 'tri', req),
+    f('tables', 'Number of tables', 'Table সংখ্যা', 'number', { showIf: FOOD }), f('daily_orders', 'Approximate daily orders', 'দিনে আনুমানিক order', 'number'), f('peak_hours', 'Peak operating hours', 'ব্যস্ত সময়'),
+    f('dine_in', 'Dine-in', 'বসে খাওয়া', 'tri', { ...req, showIf: FOOD }), f('takeaway', 'Takeaway', 'Takeaway', 'tri', { ...req, showIf: FOOD }),
+    f('online_orders', 'Online orders', 'Online order', 'tri', { ...req, showIf: FOOD }), f('home_delivery', 'Home delivery', 'Home delivery', 'tri', { ...req, showIf: FOOD }),
     f('order_method', 'Current order-taking method', 'এখন order কীভাবে নেন'), f('billing_method', 'Current billing method', 'এখন bill কীভাবে করেন'),
-    f('inventory_process', 'Current inventory process', 'Inventory কীভাবে রাখেন'), f('kitchen_comm', 'Kitchen communication', 'Kitchen-এ খবর যায় কীভাবে'),
+    f('inventory_process', 'Current inventory process', 'Inventory কীভাবে রাখেন'), f('kitchen_comm', 'Kitchen communication', 'Kitchen-এ খবর যায় কীভাবে', 'text', { showIf: FOOD }),
     f('staff_process', 'Staff management', 'Staff পরিচালনা কীভাবে'), f('difficulties', 'Main operational difficulties', 'প্রধান সমস্যা', 'textarea', req),
   ] },
   { key: 'tech', title: ['Current technology', 'এখনকার প্রযুক্তি'], hint: ['Record what the customer really has. A desktop is not required by default.', 'গ্রাহকের যা আছে তাই লিখুন। Desktop থাকতেই হবে এমন ধরে নেবেন না।'], fields: [

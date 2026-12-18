@@ -27,7 +27,7 @@ export const setCookie = (res: Response, name: string, value: string, maxAge: nu
 const cookie = (res: Response, value: string, maxAge: number) => setCookie(res, COOKIE, value, maxAge);
 
 export async function loadUser(userId: number): Promise<User | undefined> {
-  const u = await one('users', { id: userId }, { projection: { id: 1, email: 1, name: 1, role: 1, active: 1, must_change_password: 1, language: 1 } });
+  const u = await one('users', { id: userId }, { projection: { id: 1, email: 1, name: 1, role: 1, active: 1, must_change_password: 1, language: 1, onboarded_at: 1 } });
   if (!u) return;
   const perms = (await find('role_permissions', { role: u.role })).map((r) => r.permission);
   return { ...u, perms: new Set<string>(perms) };
@@ -60,7 +60,7 @@ export function failed(key: string) {
 }
 export const clearFailures = (key: string) => failures.delete(key);
 export const DUMMY = await hashPassword(randomBytes(24).toString('hex'));
-export const me = (u: User) => ({ id: u.id, email: u.email, name: u.name, role: u.role, must_change_password: u.must_change_password, language: u.language ?? 'en', permissions: [...u.perms] });
+export const me = (u: User) => ({ id: u.id, email: u.email, name: u.name, role: u.role, must_change_password: u.must_change_password, language: u.language ?? 'en', onboarded_at: u.onboarded_at ?? null, permissions: [...u.perms] });
 
 export const publicAuth = Router();
 publicAuth.post('/auth/login', h(async (req, res) => {

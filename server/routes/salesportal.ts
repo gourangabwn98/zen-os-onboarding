@@ -121,6 +121,16 @@ async function ownDraft(user: User, id: unknown, version: unknown) {
   if (Number(version) !== v.version) throw stale(v.version);
   return { v, c };
 }
+/**
+ * The business category decides which discovery questions apply (shared/playbook.ts). It is taken from the customer
+ * record — never from the phone — so the visit and the customer can't disagree. No category = restaurant, as before.
+ */
+function withCategory(data: PortalData, c: any): PortalData {
+  const profile: any = { ...(data.profile ?? {}) };
+  if (c.business_category) profile.business_kind = c.business_category; else delete profile.business_kind;
+  data.profile = profile;
+  return data;
+}
 const stale = (version: number) => conflict('This visit was changed on another device or browser. Reload to see the latest answers — your unsaved changes are kept on screen.', 'এই visit অন্য device বা browser-এ বদলানো হয়েছে। সর্বশেষ উত্তর দেখতে reload করুন — আপনার save না হওয়া বদল screen-এ থেকে যাবে।', { reason: 'stale', version });
 
 salesPortal.put('/sp/visits/:id/steps/:key', need('visits.create'), h(async (req) => tx(async () => {
@@ -154,6 +164,7 @@ salesPortal.put('/sp/visits/:id/steps/:key', need('visits.create'), h(async (req
     if (changed.length) c = { ...before, ...customerPatch };
   }
 
+  withCategory(data, c);
   const problems = stepProblems(key, data, c);
   const prev = (v.steps ?? {})[key]?.status;
   const now = new Date().toISOString();
@@ -177,7 +188,7 @@ salesPortal.put('/sp/visits/:id/steps/:key', need('visits.create'), h(async (req
 salesPortal.post('/sp/visits/:id/submit', need('visits.create'), h(async (req) => tx(async () => {
   const { v, c } = await ownDraft(req.user, req.params.id, req.body?.version);
   if (v.cycle !== c.cycle) throw conflict('This draft belongs to an earlier opportunity. Start a new visit.', 'এই খসড়া আগের সুযোগের। নতুন visit শুরু করুন।');
-  const data = cleanVisit(v.data) as PortalData;
+  const data = withCategory(cleanVisit(v.data) as PortalData, c);
   // Re-check every step from the saved data; a stored "completed" flag alone is not trusted.
   const incomplete = DATA_STEPS.map((k) => ({ step: k, status: v.steps?.[k]?.status ?? 'not_started', problems: stepProblems(k, data, c) }))
     .filter((s) => s.status !== 'completed' || s.problems.length);

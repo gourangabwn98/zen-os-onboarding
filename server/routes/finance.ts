@@ -1,7 +1,7 @@
 /** Invoices and payments. No card numbers, PINs or banking passwords are ever stored. */
 import { Router } from 'express';
 import { attach, col, find, insert, json, one, tx, update } from '../db';
-import { activity, audit, bad, conflict, customerFor, h, idOf, need, notFound, nextNumber, num, optText, pick, text, today, visibleFilter, type User } from '../lib';
+import { activity, audit, bad, conflict, customerFor, h, idOf, need, notFound, nextNumber, notify, num, optText, pick, text, today, visibleFilter, type User } from '../lib';
 import { PAY_METHOD, isDate, round2 } from '../../shared/core';
 import { requestApproval } from '../approvals';
 import { emit } from '../comms';
@@ -112,5 +112,8 @@ finance.post('/invoices/:id/payments', need('invoice.manage'), h(async (req) => 
   await activity(row.customer_id, 'payment', `Payment recorded on ${row.number}`, req.user.id);
   await emit('payment_verified', row.customer_id, { reference: row.number, amount: '₹' + amount.toLocaleString('en-IN'), detail: reference ?? p.id }, `payment_verified:${p.id}`);
   await audit(req, 'payment.record', 'invoice', row.id, { payment: p.id, amount });
+  // The customer's salesperson is told the payment is verified (no amount in the message).
+  const c = await one('customers', { id: row.customer_id }, { projection: { assigned_to: 1, restaurant_name: 1 } });
+  if (c?.assigned_to && c.assigned_to !== req.user.id) await notify([c.assigned_to], 'payment_verified', [`Payment verified by Finance: ${c.restaurant_name} (${row.number})`, `Finance payment যাচাই করেছে: ${c.restaurant_name} (${row.number})`], `/customers/${row.customer_id}`);
   return { id: p.id };
 })));
