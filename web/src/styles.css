@@ -160,3 +160,13 @@ tbody tr { transition: background .12s; } tbody tr:hover { background: color-mix
 .skeleton.short { width: 60%; height: 48px; }
 @keyframes ezx-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+/* online payments and Communication Center */
+.switch { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--line); margin-top: 12px; } .switch .actions { margin: 0; align-items: center; } .switch > div:first-child { flex: 1 1 220px; }
+.mailframe { width: 100%; height: 560px; border: 1px solid var(--line); border-radius: 12px; background: #eef3f2; }
+.wabubble { background: #e7fbd9; color: #12211f; border-radius: 4px 14px 14px 14px; padding: 12px 14px; max-width: 420px; }
+.daychart { margin: 0; position: relative; } .dc-max { font-size: .78rem; color: var(--muted); border-bottom: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+.dc-plot { display: flex; height: 180px; position: relative; border-bottom: 1px solid var(--line); } .dc-plot > div:not(.dc-tip) { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; } .dc-plot > .on { background: var(--brand-soft); }
+.dc-plot i { display: block; width: 100%; max-width: 24px; background: var(--brand); border-radius: 4px 4px 0 0; }
+.dc-tip { position: absolute; top: 6px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); padding: 6px 10px; pointer-events: none; white-space: nowrap; display: flex; flex-direction: column; } .dc-tip span { color: var(--muted); font-size: .8rem; }
+.dc-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: .78rem; padding-top: 4px; } .daychart summary { cursor: pointer; color: var(--brand); padding: 8px 0; }

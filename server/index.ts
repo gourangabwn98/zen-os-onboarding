@@ -1,3 +1,4 @@
+import './env'; // must stay first: the other modules read process.env while loading
 import { createApp } from './app';
 import { config } from './config';
 import { migrate } from './migrate';
@@ -5,6 +6,7 @@ import { runReminders } from './routes/support';
 import { closeBrowser } from './export';
 import { insert, one, pool } from './db';
 import { processOutbox } from './comms';
+import { reconcilePayments } from './payments';
 import { assertStrong, hashPassword } from './auth';
 
 /**
@@ -30,7 +32,9 @@ const server = createApp().listen(config.port, () => console.log(`eZentix Ops li
 const tick = () => runReminders().catch((e) => console.error('reminder job', e));
 // Customer messages: send what is due every 30 seconds (each message is claimed atomically, so this is safe).
 const outbox = setInterval(() => processOutbox().catch((e) => console.error('outbox', e)), 30_000);
+// Payments: confirm unfinished orders and refunds with PhonePe, in case a webhook or the customer's return never arrived.
+const payments = setInterval(() => reconcilePayments().catch((e) => console.error('payments', (e as Error).message)), 20_000);
 tick();
 const timer = setInterval(tick, 15 * 60_000);
 for (const signal of ['SIGINT', 'SIGTERM'] as const)
-  process.once(signal, () => { clearInterval(timer); clearInterval(outbox); server.close(async () => { await closeBrowser(); await pool.end(); process.exit(0); }); });
+  process.once(signal, () => { clearInterval(timer); clearInterval(outbox); clearInterval(payments); server.close(async () => { await closeBrowser(); await pool.end(); process.exit(0); }); });

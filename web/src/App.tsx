@@ -22,6 +22,8 @@ const Projects = page(() => import('./pages/projects'), 'Projects');
 const Approvals = page(() => import('./pages/ops'), 'Approvals');
 const Notifications = page(() => import('./pages/ops'), 'Notifications');
 const Ticket = page(() => import('./pages/ops'), 'Ticket');
+const Payments = page(() => import('./pages/payments'), 'Payments');
+const Payment = page(() => import('./pages/payments'), 'Payment');
 const Tickets = page(() => import('./pages/ops'), 'Tickets');
 const AuditLog = page(() => import('./pages/admin'), 'AuditLog');
 const Employee = page(() => import('./pages/admin'), 'Employee');
@@ -101,7 +103,7 @@ function Shell({ me, signOut }: { me: Me; signOut(): void }) {
   const can = (p?: string) => !p || me.permissions.includes(p);
   const nav: [string, [string, string, string?, number?][]][] = [
     [t('Work', 'কাজ'), [['/', t('Dashboard', 'Dashboard')], ['/customers', t('Leads & customers', 'Lead ও গ্রাহক')], ['/followups', t('Follow-ups', 'Follow-up')], ['/sales-team', t('Sales team', 'Sales team'), 'sales.review'], ['/approvals', t('Approvals', 'অনুমোদন')], ['/notifications', t('Notifications', 'Notification'), undefined, notes.data?.unread]]],
-    [t('Delivery', 'Delivery'), [['/projects', t('Projects', 'Project')], ['/tickets', t('Support tickets', 'Support ticket')], ['/invoices', t('Invoices', 'Invoice'), 'invoice.view'], ['/reports', t('Reports', 'Report'), 'reports.view']]],
+    [t('Delivery', 'Delivery'), [['/projects', t('Projects', 'Project')], ['/tickets', t('Support tickets', 'Support ticket')], ['/invoices', t('Invoices', 'Invoice'), 'invoice.view'], ['/payments', t('Online payments', 'Online payment'), 'payments.view'], ['/reports', t('Reports', 'Report'), 'reports.view']]],
     [t('Company', 'কোম্পানি'), [['/communication', t('Communication Center', 'যোগাযোগ কেন্দ্র'), 'comms.manage'], ['/process', t('16-stage process', '১৬ ধাপের process')], ['/employees', t('Employees', 'কর্মী'), 'employees.view'], ['/roles', t('Roles & approvals', 'Role ও অনুমোদন'), 'roles.manage'], ['/audit', t('Audit log', 'Audit log'), 'audit.view']]],
   ];
   return (
@@ -109,7 +111,7 @@ function Shell({ me, signOut }: { me: Me; signOut(): void }) {
       <div className="shell">
         <nav className={`side ${menu ? 'open' : ''}`} aria-label={t('Main menu', 'মূল menu')}>
           <div className="brand">eZentix Labs LLP<small>Zen OS</small></div>
-          {nav.map(([group, items]) => <div key={group}><div className="group">{group}</div>{items.filter((i) => can(i[2]) || (i[0] === '/employees' && can('users.manage'))).map(([to, label, , count]) => <NavLink key={to} to={to} end={to === '/'} data-testid={`nav-${to.slice(1) || 'home'}`}>{label}{!!count && <span className="count">{count}</span>}</NavLink>)}</div>)}
+          {nav.map(([group, items]) => <div key={group}><div className="group">{group}</div>{items.filter((i) => can(i[2]) || (i[0] === '/employees' && can('users.manage')) || (i[0] === '/payments' && (can('payments.manage') || can('products.manage')))).map(([to, label, , count]) => <NavLink key={to} to={to} end={to === '/'} data-testid={`nav-${to.slice(1) || 'home'}`}>{label}{!!count && <span className="count">{count}</span>}</NavLink>)}</div>)}
           <div className="group">{me.name}</div>
           <NavLink to={`/employees/${me.id}`}>{t('My profile', 'আমার profile')}</NavLink>
           <a href="#" onClick={(e) => { e.preventDefault(); signOut(); }}>{t('Sign out', 'Sign out')}</a>
@@ -141,6 +143,8 @@ function Shell({ me, signOut }: { me: Me; signOut(): void }) {
               <Route path="/tickets/:id" element={<Ticket />} />
               <Route path="/invoices" element={<Invoices />} />
               <Route path="/invoices/:id" element={<Invoice />} />
+              <Route path="/payments" element={<Payments />} />
+              <Route path="/payments/:id" element={<Payment />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/process" element={<Process />} />
               <Route path="/employees" element={<Employees />} />

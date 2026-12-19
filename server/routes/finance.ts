@@ -16,7 +16,7 @@ export async function invoiceView<T extends Record<string, any>>(rows: T[]): Pro
   let out: any[] = rows.map((i) => {
     const paid = sums.get(i.id) ?? 0;
     const payment_status = i.status === 'cancelled' ? 'cancelled' : i.status !== 'issued' ? null : paid >= i.total ? 'paid' : i.due_date < today() ? 'overdue' : paid > 0 ? 'partial' : 'unpaid';
-    return { ...i, paid, outstanding: i.status === 'issued' ? round2(i.total - paid) : 0, payment_status };
+    return { ...i, paid, outstanding: i.status === 'issued' ? Math.max(0, round2(i.total - paid)) : 0, payment_status };
   });
   out = await attach(out, 'customers', 'customer_id', 'restaurant_name', 'restaurant_name');
   out = await attach(out, 'projects', 'project_id', 'code', 'project_code');

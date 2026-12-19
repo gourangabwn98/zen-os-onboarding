@@ -1,5 +1,5 @@
 /**
- * Opens every main screen of the Admin Panel and the Customer Portal in a real browser (phone and desktop) and checks:
+ * Opens every main screen of the Admin Panel, the Salesman Portal and the Customer Portal in a real browser (phone and desktop) and checks:
  * the page's code loads (lazy chunks), data appears (no skeleton left), no error box, no script error, no server
  * error, no sideways scrolling. Uses the perf dataset (scripts/perf-seed.ts) on a running server.
  *
@@ -12,8 +12,9 @@ const PW = process.env.SMOKE_PASSWORD || 'Perf-pass-2026';
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' });
 const passed = [], problems = [];
 const suites = [
-  { name: 'admin', login: ['/api/auth/login', 'admin@perf.test'], routes: ['/', '/customers', '/customers/1', '/followups', '/sales-team', '/approvals', '/notifications', '/projects', '/invoices', '/tickets', '/reports', '/process', '/employees', '/roles', '/audit', '/communication'] },
-  { name: 'customer', login: ['/api/c/auth/login', 'owner1@perf.test'], routes: ['/customer/', '/customer/project', '/customer/requirements', '/customer/documents', '/customer/proposals', '/customer/billing', '/customer/support', '/customer/profile'] },
+  { name: 'admin', login: ['/api/auth/login', 'admin@perf.test'], routes: ['/', '/customers', '/customers/1', '/followups', '/sales-team', '/approvals', '/notifications', '/projects', '/invoices', '/tickets', '/reports', '/process', '/employees', '/roles', '/audit', '/communication', '/payments'] },
+  { name: 'salesman', login: ['/api/auth/login', 'sales1@perf.test'], routes: ['/sales/', '/sales/customers', '/sales/tasks', '/sales/followups', '/sales/notifications', '/sales/performance', '/sales/help', '/sales/help/visit', '/sales/customers/new', '/sales/profile'] },
+  { name: 'customer', login: ['/api/c/auth/login', 'owner1@perf.test'], routes: ['/customer/', '/customer/project', '/customer/requirements', '/customer/documents', '/customer/proposals', '/customer/billing', '/customer/support', '/customer/profile', '/customer/buy'] },
 ];
 for (const s of suites) for (const [vp, size] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1366, height: 768 }]]) {
   const context = await browser.newContext({ viewport: size });
@@ -35,7 +36,7 @@ for (const s of suites) for (const [vp, size] of [['phone', { width: 390, height
       await page.waitForFunction((prev) => { const m = document.querySelector('main'); return !!m && (prev === null || m.innerHTML !== prev) && !m.querySelector('.skeleton, [aria-busy=true]') && m.textContent.trim().length > 20; }, before, { timeout: 15000 });
     } catch { errs.push('content did not appear within 15 s'); }
     const ms = Date.now() - t0;
-    const bad = await page.locator('main .alert.bad').count();
+    const bad = await page.locator('main .alert.bad[role=alert]').count();
     const scroll = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (bad) errs.push('error box shown');
     if (scroll > 1) errs.push(`sideways scroll ${scroll}px`);

@@ -118,3 +118,26 @@ export async function attachmentFor(customerId: number, id: unknown, required: b
   if (!a) throw bad('The attached file does not belong to this customer.', 'যুক্ত করা file এই গ্রাহকের নয়।');
   return a.id;
 }
+
+/** A small per-address limiter for public endpoints (in memory, per server instance). */
+export function limiter(name: string, max: () => number, windowMs: number): RequestHandler {
+  const hits = new Map<string, { n: number; reset: number }>();
+  return (req, _res, next) => {
+    const now = Date.now();
+    if (hits.size > 10_000) for (const [k, v] of hits) if (v.reset < now) hits.delete(k);
+    let r = hits.get(req.ip!);
+    if (!r || r.reset < now) hits.set(req.ip!, (r = { n: 0, reset: now + windowMs }));
+    if (++r.n > max()) return next(new AppError(429, 'too_many', [`Too many requests (${name}). Please wait a few minutes.`, 'অনেক বেশি অনুরোধ। কয়েক মিনিট পরে চেষ্টা করুন।']));
+    next();
+  };
+}
+
+/* ---------- switches an administrator can change without a redeploy ---------- */
+export interface AppSettings { email_enabled: boolean; whatsapp_enabled: boolean; payments_enabled: boolean }
+export async function settings(): Promise<AppSettings> {
+  const s = await one('app_settings', { key: 'main' });
+  return { email_enabled: s?.email_enabled !== false, whatsapp_enabled: s?.whatsapp_enabled !== false, payments_enabled: s?.payments_enabled !== false };
+}
+export async function saveSettings(patch: Partial<AppSettings>, userId: number) {
+  await (await col('app_settings')).updateOne({ key: 'main' }, { $set: { ...patch, updated_by: userId, updated_at: new Date() } }, { upsert: true });
+}

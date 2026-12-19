@@ -1,4 +1,5 @@
 /** Creates the first Super Admin. Set ADMIN_EMAIL, ADMIN_NAME and ADMIN_PASSWORD. */
+import '../server/env';
 import { migrate } from '../server/migrate';
 import { assertStrong, hashPassword } from '../server/auth';
 import { insert, one, pool } from '../server/db';

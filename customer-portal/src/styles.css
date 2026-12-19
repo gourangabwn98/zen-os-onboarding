@@ -165,3 +165,24 @@ main { padding: 16px; padding-bottom: calc(var(--nav) + 28px + env(safe-area-ins
 .skeleton.short { width: 60%; height: 48px; }
 @keyframes ezx-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+/* public checkout and payment result */
+.public .top .brand { display: flex; color: var(--text); } .public .top { justify-content: space-between; } .public .row { display: flex; gap: 8px; align-items: center; }
+.public main { padding-bottom: 40px; }
+.checkout { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); } .checkout > .card { margin: 0; }
+@media (min-width: 960px) { .checkout { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; } .checkout > section { grid-column: 1; } .paybox { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 84px; } }
+.plans { display: grid; gap: 10px; margin-top: 12px; }
+.plan { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--solid); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.plan:hover { border-color: var(--brand); } .plan.on { border-color: var(--brand); box-shadow: 0 0 0 4px rgba(15,118,110,.12); } .plan:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
+.plan input, .consent input { width: 20px; height: 20px; min-height: 0; flex: none; margin: 2px 0 0; padding: 0; accent-color: var(--brand); box-shadow: none; outline: none; }
+.plan .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .plan-price { display: flex; flex-direction: column; align-items: flex-end; flex: none; } .plan-price .money { font-size: 1.12rem; }
+.consent { display: flex; gap: 10px; align-items: flex-start; min-height: 32px; cursor: pointer; }
+.sum { margin: 12px 0; } .sum > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); text-align: left; } .sum dt { color: var(--muted); } .sum dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.sum .total { border-bottom: 0; } .sum .total dt { color: var(--text); font-weight: 700; } .sum .total dd { font-size: 1.3rem; }
+.result { max-width: 620px; margin: 0 auto; } .result .card { padding: 26px 20px; }
+.mark { width: 76px; height: 76px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; font-size: 2rem; font-weight: 800; position: relative; }
+.mark.good { background: var(--good-bg); color: var(--good); } .mark.bad { background: var(--bad-bg); color: var(--bad); } .mark.warn { background: var(--warn-bg); color: var(--warn); }
+.mark.spin::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--warn-bg); border-top-color: var(--warn); animation: turn 1s linear infinite; } @keyframes turn { to { transform: rotate(360deg); } }
+.sent-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0; } .sent-row > div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--solid); }
+.cta { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
+@media print { .public .top, .cta { display: none; } .card { box-shadow: none; } }

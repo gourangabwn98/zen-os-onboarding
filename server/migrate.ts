@@ -10,7 +10,7 @@ import { DEFAULT_APPROVERS, DEFAULT_ROLE_PERMS } from '../shared/core';
 const WITH_ID = ['users', 'customers', 'activities', 'followups', 'visits', 'requirements', 'printers', 'crds', 'quotations', 'attachments', 'agreements', 'approvals',
   'projects', 'milestones', 'tasks', 'comments', 'change_requests', 'test_cases', 'defects', 'demos', 'acceptances', 'invoices', 'payments', 'tickets', 'feedback',
   'notifications', 'audit_logs', 'customer_assignments', 'customer_accounts', 'customer_invites', 'customer_notifications', 'customer_requirement_versions',
-  'customer_approvals', 'ticket_messages', 'comm_events', 'comm_outbox'];
+  'customer_approvals', 'ticket_messages', 'comm_events', 'comm_outbox', 'products', 'orders', 'refunds', 'webhook_events'];
 
 export async function migrate() {
   await getDb();
@@ -121,6 +121,34 @@ export async function migrate() {
   await ix('comm_templates', { event: 1 }, { unique: true });
   await ix('comm_rules', { event: 1 }, { unique: true });
 
+  // Online payments. These unique indexes are what makes repeated webhooks, retries and double clicks harmless.
+  const str = (f: string) => ({ unique: true, partialFilterExpression: { [f]: { $type: 'string' } } });
+  const num = (f: string) => ({ unique: true, partialFilterExpression: { [f]: { $type: 'number' } } });
+  await ix('products', { active: 1, deleted_at: 1 });
+  await ix('orders', { merchant_order_id: 1 }, { unique: true });
+  await ix('orders', { number: 1 }, { unique: true });
+  await ix('orders', { access_token: 1 }, { unique: true });
+  await ix('orders', { idempotency_key: 1 }, str('idempotency_key'));
+  await ix('orders', { open_key: 1 }, str('open_key')); // one open payment per invoice
+  await ix('orders', { next_check_at: 1 });
+  await ix('orders', { status: 1, created_at: -1 });
+  await ix('orders', { customer_id: 1, id: -1 });
+  await ix('orders', { 'buyer.email': 1 });
+  await ix('payments', { order_id: 1 }, num('order_id'));
+  await ix('payments', { refund_id: 1 }, num('refund_id'));
+  await ix('customers', { source_order_id: 1 }, num('source_order_id'));
+  await ix('refunds', { merchant_refund_id: 1 }, { unique: true });
+  await ix('refunds', { idempotency_key: 1 }, str('idempotency_key'));
+  await ix('refunds', { order_id: 1 });
+  await ix('refunds', { state: 1, next_check_at: 1 });
+  await ix('webhook_events', { provider: 1, dedupe: 1 }, { unique: true });
+  await ix('webhook_events', { received_at: 1 }, { expireAfterSeconds: 180 * 86400 });
+  await ix('provider_checks', { provider: 1 }, { unique: true });
+  await ix('app_settings', { key: 1 }, { unique: true });
+  await ix('comm_outbox', { order_id: 1 });
+  await ix('wa_receipts', { provider_id: 1 });
+  await ix('wa_receipts', { at: 1 }, { expireAfterSeconds: 7 * 86400 });
+
   // Defaults are inserted once; later edits made by management are kept.
   if (!(await count('role_permissions'))) {
     const rp = await col('role_permissions');
@@ -131,7 +159,9 @@ export async function migrate() {
   for (const permission of DEFAULT_ROLE_PERMS.super_admin) await rpAll.updateOne({ role: 'super_admin', permission }, { $setOnInsert: { role: 'super_admin', permission } }, { upsert: true });
   // One-time grants of permissions introduced after first install (recorded so management changes are kept).
   const meta = await col('meta');
-  for (const [key, role, permission] of [['grant:admin:comms.manage', 'admin', 'comms.manage'], ['grant:admin:sales.review', 'admin', 'sales.review'], ['grant:pm:sales.review', 'pm', 'sales.review']] as const) {
+  for (const [key, role, permission] of [['grant:admin:comms.manage', 'admin', 'comms.manage'], ['grant:admin:sales.review', 'admin', 'sales.review'], ['grant:pm:sales.review', 'pm', 'sales.review'],
+    ['grant:admin:payments.view', 'admin', 'payments.view'], ['grant:admin:products.manage', 'admin', 'products.manage'], ['grant:finance:payments.view', 'finance', 'payments.view'],
+    ['grant:finance:payments.manage', 'finance', 'payments.manage'], ['grant:finance:products.manage', 'finance', 'products.manage']] as const) {
     if (await meta.findOne({ _id: key } as any)) continue;
     await rpAll.updateOne({ role, permission }, { $setOnInsert: { role, permission } }, { upsert: true });
     await meta.insertOne({ _id: key, at: new Date() } as any);

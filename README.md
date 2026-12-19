@@ -18,6 +18,7 @@ CHROME_PATH="C:/Program Files/Google/Chrome/Application/chrome.exe" npm start
 - Admin Panel: http://localhost:4000/
 - Salesman Portal: http://localhost:4000/sales/
 - Customer Portal: http://localhost:4000/customer/
+- Public checkout: http://localhost:4000/customer/buy ([payments, email and WhatsApp guide](docs/PAYMENTS_AND_MESSAGES.md))
 - API: http://localhost:4000/api/health
 
 Settings come from environment variables (see `.env.example`). Demo sign-ins after `npm run seed`: `demo.<role>@example.test` (staff) and `demo.customer@example.test` (Customer Portal).
@@ -35,7 +36,7 @@ ADMIN_EMAIL=you@yourdomain ADMIN_NAME="Your Name" ADMIN_PASSWORD='a long tempora
 | `npm run dev:server` / `dev:web` / `dev:sales` / `dev:customer` | Development with reload (API :4000, Admin :5173, Sales :5174, Customer :5175) |
 | `npm run build` | Builds all three frontends |
 | `npm run typecheck` | TypeScript check |
-| `npm test` | 93 tests against MongoDB database `ezentix_test` (wiped; refuses any name not ending in `_test`) |
+| `npm test` | All tests, against MongoDB database `ezentix_test` (wiped; refuses any name not ending in `_test`) |
 | `npm run docs` | Regenerates the schema, API, permission and workflow documents |
 
 ## Layout

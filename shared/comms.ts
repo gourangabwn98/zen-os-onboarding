@@ -2,6 +2,7 @@
  * Customer communication catalogue: every business event the system can tell a customer about,
  * with default wording (English and Bengali), the portal page it links to and the default channels.
  * Admins can override subject/body per event (stored in comm_templates) and switch channels per event (comm_rules).
+ * Purchase messages also have {product} and {transaction}.
  * Placeholders: {name} {business} {project} {detail} {reference} {amount} {date} {link} {company} {support}
  */
 import type { L } from './core';
@@ -29,6 +30,8 @@ export const COMM_EVENTS: CommEvent[] = [
   e('invoice_generated', ['Invoice generated', 'Invoice তৈরি'], ['Invoice {reference} from {company}', '{company} থেকে invoice {reference}'], ['Invoice {reference} for {amount} is ready. Due date: {date}.', 'Invoice {reference}, টাকা {amount}। শেষ তারিখ: {date}।'], ['View invoice', 'Invoice দেখুন'], '/billing', EWP, 'invoice_issued'),
   e('payment_instructions', ['Payment instructions', 'Payment-এর নিয়ম'], ['How to pay invoice {reference}', 'Invoice {reference}-এর টাকা কীভাবে দেবেন'], ['Please pay {amount} by {date} using the bank or UPI details on the invoice. Never share OTPs or PINs with anyone, including us.', '{date}-এর মধ্যে invoice-এ দেওয়া bank বা UPI-তে {amount} দিন। OTP বা PIN কাউকে দেবেন না, আমাদেরও না।'], ['View invoice', 'Invoice দেখুন'], '/billing', EWP, 'payment_instructions'),
   e('payment_verified', ['Payment verified', 'Payment যাচাই হয়েছে'], ['Payment received — thank you', 'Payment পেয়েছি — ধন্যবাদ'], ['We verified your payment of {amount} for {reference} (ref {detail}). Your receipt is in the portal.', '{reference}-এর {amount} payment যাচাই হয়েছে (ref {detail})। Receipt portal-এ আছে।'], ['View receipt', 'Receipt দেখুন'], '/billing', EWP, 'payment_verified'),
+  // Sent automatically, and only after PhonePe itself confirms the payment. Staff cannot send it by hand.
+  e('purchase_confirmed', ['Online purchase confirmed', 'Online কেনাকাটা নিশ্চিত'], ['🎉 Congratulations! Your Purchase Is Confirmed - eZentix', '🎉 অভিনন্দন! আপনার কেনাকাটা নিশ্চিত - eZentix'], ['Dear {name},\n\nCongratulations! We are delighted to confirm that your payment of {amount} for {product} has been successfully received.\n\nThank you for choosing {company}. We look forward to serving you!', 'প্রিয় {name},\n\nঅভিনন্দন! {product}-এর জন্য আপনার {amount} payment সফলভাবে পেয়েছি।\n\n{company} বেছে নেওয়ার জন্য ধন্যবাদ। আপনাকে সেবা দেওয়ার অপেক্ষায় রইলাম!'], ['View your order', 'Order দেখুন'], '/billing', EWP, 'purchase_confirmed'),
   e('payment_pending', ['Payment verification pending', 'Payment যাচাই বাকি'], ['We are checking your payment', 'আপনার payment যাচাই হচ্ছে'], ['We have not yet been able to verify a payment for {reference}. {detail}', '{reference}-এর payment এখনো যাচাই করা যায়নি। {detail}'], ['View invoice', 'Invoice দেখুন'], '/billing'),
   e('onboarding_confirmed', ['Project onboarding confirmation', 'Project শুরুর নিশ্চিতকরণ'], ['{project} is confirmed', '{project} নিশ্চিত'], ['Everything is in place for {project}. Your project team is being assigned.', '{project}-এর সব প্রস্তুত। আপনার project team ঠিক করা হচ্ছে।'], ['View project', 'Project দেখুন'], '/project'),
   e('project_started', ['Project started', 'Project শুরু'], ['Work has started on {project}', '{project}-এর কাজ শুরু হয়েছে'], ['Our team has started work on {project}. You can follow progress any time in your portal.', '{project}-এর কাজ শুরু হয়েছে। Portal-এ যেকোনো সময় অগ্রগতি দেখুন।'], ['Track progress', 'অগ্রগতি দেখুন'], '/project', EWP, 'project_started'),
@@ -51,12 +54,27 @@ export const COMM_EVENTS: CommEvent[] = [
   e('feedback_request', ['Feedback request', 'মতামতের অনুরোধ'], ['How are we doing?', 'আমাদের কাজ কেমন?'], ['We would love to hear how {project} is working for {business}.', '{business}-এ {project} কেমন চলছে জানালে খুশি হব।'], ['Give feedback', 'মতামত দিন'], '/support'),
   e('project_closure', ['Project closure', 'Project সমাপ্তি'], ['{project} is complete', '{project} সম্পূর্ণ'], ['Thank you for working with {company}. {project} is complete; support continues as agreed.', '{company}-এর সঙ্গে কাজ করার জন্য ধন্যবাদ। {project} সম্পূর্ণ; চুক্তি অনুযায়ী support চলবে।'], ['Open portal', 'Portal খুলুন'], '/'),
 ];
+/**
+ * The WhatsApp template for purchases. It must be approved by Meta with this wording in English and Bengali.
+ * {{1}} name, {{2}} product, {{3}} amount, {{4}} order ID, {{5}} transaction ID, {{6}} payment date.
+ */
+export const PURCHASE_WA = {
+  name: 'purchase_confirmed',
+  params: ['name', 'product', 'amount', 'reference', 'transaction', 'date'],
+  example: ['Anita Roy', 'Zen OS Setup', '₹11,800', 'ORD-2026-001', 'OM2512190000001', '19 Dec 2026'],
+  body: [
+    '🎉 Congratulations, {{1}}!\n\nThank you for purchasing {{2}} from eZentix Labs LLP.\n\nYour payment of {{3}} has been successfully received.\n\nOrder ID: {{4}}\nTransaction ID: {{5}}\nPayment date: {{6}}\nPayment Status: SUCCESS\n\nWe truly appreciate your trust in eZentix.\n\nWelcome to the eZentix family! ❤️',
+    '🎉 অভিনন্দন, {{1}}!\n\neZentix Labs LLP থেকে {{2}} কেনার জন্য ধন্যবাদ।\n\nআপনার {{3}} payment সফলভাবে পেয়েছি।\n\nOrder ID: {{4}}\nTransaction ID: {{5}}\nPayment-এর তারিখ: {{6}}\nPayment-এর অবস্থা: সফল\n\neZentix-এর উপর ভরসা রাখার জন্য আন্তরিক ধন্যবাদ।\n\neZentix পরিবারে স্বাগতম! ❤️',
+  ],
+} as const;
+/** Messages that state something only the system can prove, so they cannot be sent by hand. */
+export const SYSTEM_ONLY_EVENTS = ['purchase_confirmed'];
 export const COMM_EVENT_KEYS = COMM_EVENTS.map((x) => x.key);
 export const eventOf = (key: string) => COMM_EVENTS.find((x) => x.key === key);
 
 export const DELIVERY_STATUS: [string, L][] = [
   ['pending', ['Pending', 'অপেক্ষায়']], ['processing', ['Processing', 'পাঠানো হচ্ছে']], ['sent', ['Sent', 'পাঠানো হয়েছে']], ['delivered', ['Delivered', 'পৌঁছেছে']],
-  ['failed', ['Failed', 'ব্যর্থ']], ['retry', ['Will retry', 'আবার চেষ্টা হবে']], ['not_configured', ['Provider not configured', 'Provider যুক্ত নয়']],
+  ['read', ['Read', 'পড়েছেন']], ['failed', ['Failed', 'ব্যর্থ']], ['retry', ['Will retry', 'আবার চেষ্টা হবে']], ['not_configured', ['Provider not configured', 'Provider যুক্ত নয়']],
   ['skipped', ['Skipped (no consent / opted out / test mode)', 'বাদ (সম্মতি নেই / বন্ধ / test mode)']],
 ];
 

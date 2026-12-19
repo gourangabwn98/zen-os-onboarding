@@ -49,19 +49,22 @@ export const PERMISSIONS: Opt[] = [
   o('roles.manage', 'Configure roles and approvals', 'Role ও approval ঠিক করা'),
   o('audit.view', 'View audit log', 'Audit log দেখা'),
   o('sales.review', 'Review salesman visits and reassign sales customers', 'Salesman-এর visit review ও গ্রাহক পুনর্বণ্টন'),
+  o('payments.view', 'View online payments', 'Online payment দেখা'),
+  o('payments.manage', 'Refunds and payment settings', 'Refund ও payment setting'),
+  o('products.manage', 'Manage products and prices', 'Product ও দাম পরিচালনা'),
   o('comms.manage', 'Communication center (email, WhatsApp, templates)', 'যোগাযোগ কেন্দ্র (email, WhatsApp, template)'),
 ];
 const ALL = PERMISSIONS.map((p) => p[0]);
 export const DEFAULT_ROLE_PERMS: Record<string, string[]> = {
   super_admin: ALL,
-  admin: ALL.filter((p) => !['roles.manage', 'invoice.manage', 'qa.manage', 'requirements.assess'].includes(p)),
+  admin: ALL.filter((p) => !['roles.manage', 'invoice.manage', 'payments.manage', 'qa.manage', 'requirements.assess'].includes(p)),
   sales: ['customers.create', 'customers.edit', 'visits.create', 'quotation.view', 'quotation.manage', 'agreement.manage', 'handover.manage', 'change.manage', 'feedback.record', 'reports.view'],
   presales: ['customers.create', 'customers.edit', 'visits.create', 'crd.manage', 'quotation.view', 'feedback.record', 'change.manage'],
   pm: ['customers.view_all', 'customers.edit', 'customers.assign', 'sales.review', 'visits.create', 'crd.manage', 'quotation.view', 'handover.manage', 'project.manage', 'task.update', 'acceptance.record', 'change.manage', 'delivery.manage', 'ticket.manage', 'feedback.record', 'reports.view', 'employees.view'],
   tech_lead: ['customers.view_all', 'requirements.assess', 'quotation.view', 'project.manage', 'task.update', 'qa.manage', 'change.manage', 'delivery.manage', 'ticket.manage', 'reports.view'],
   developer: ['task.update'],
   qa: ['task.update', 'qa.manage'],
-  finance: ['customers.view_all', 'quotation.view', 'invoice.view', 'invoice.manage', 'reports.view'],
+  finance: ['customers.view_all', 'quotation.view', 'invoice.view', 'invoice.manage', 'payments.view', 'payments.manage', 'products.manage', 'reports.view'],
   support: ['customers.view_all', 'ticket.manage', 'delivery.manage', 'feedback.record', 'change.manage', 'reports.view'],
 };
 

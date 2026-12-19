@@ -32,10 +32,15 @@ Default values created on first start. A user with “Configure roles and approv
 | Manage users (`users.manage`) | ✓ | ✓ |  |  |  |  |  |  |  |  |
 | Configure roles and approvals (`roles.manage`) | ✓ |  |  |  |  |  |  |  |  |  |
 | View audit log (`audit.view`) | ✓ | ✓ |  |  |  |  |  |  |  |  |
+| Review salesman visits and reassign sales customers (`sales.review`) | ✓ | ✓ |  |  | ✓ |  |  |  |  |  |
+| View online payments (`payments.view`) | ✓ | ✓ |  |  |  |  |  |  | ✓ |  |
+| Refunds and payment settings (`payments.manage`) | ✓ |  |  |  |  |  |  |  | ✓ |  |
+| Manage products and prices (`products.manage`) | ✓ | ✓ |  |  |  |  |  |  | ✓ |  |
+| Communication center (email, WhatsApp, templates) (`comms.manage`) | ✓ | ✓ |  |  |  |  |  |  |  |  |
 
 ## Who sees which customers
 
-Without `customers.view_all`, a user sees only customers they own, are on the team of, or created, according to the server rule `visibleSql` in `server/lib.ts`. Hidden records answer “not found”.
+Without `customers.view_all`, a user sees only customers they currently own or are on the delivery team of, according to the server rule `visibleFilter` in `server/lib.ts`. The original creator loses access after a reassignment. Hidden records answer “not found”.
 
 ## Approval gates (default approvers) [MCR]
 
