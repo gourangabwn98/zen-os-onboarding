@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { lazyPage } from '../../shared/swr';
+import { PasswordInput } from '../../shared/password';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { api, AuthContext, ErrorBox, LangToggle, Loading, useAction, useLoad, useT, type Me, type Person } from './ui';
 import { labelOf, ROLES } from '../../shared/core';
@@ -58,7 +59,8 @@ function Login({ onDone }: { onDone(me: Me): void }) {
         <form onSubmit={submit}>
           {mode !== 'reset' && input('email', t('Email', 'Email'), 'email', 'username')}
           {mode === 'reset' && input('token', t('Reset code from your administrator', 'Administrator-এর দেওয়া reset code'))}
-          {mode !== 'forgot' && input('password', mode === 'reset' ? t('New password (10+ characters, letters and numbers)', 'নতুন password (১০+ অক্ষর, letter ও সংখ্যা)') : t('Password', 'Password'), 'password', mode === 'reset' ? 'new-password' : 'current-password')}
+          {mode === 'login' && <div className="field"><label htmlFor="password">{t('Password', 'Password')}</label><PasswordInput id="password" name="password" autoComplete="current-password" value={v.password} onChange={(e) => set({ ...v, password: e.target.value })} required /></div>}
+          {mode === 'reset' && input('password', t('New password (10+ characters, letters and numbers)', 'নতুন password (১০+ অক্ষর, letter ও সংখ্যা)'), 'password', 'new-password')}
           <ErrorBox error={error} />
           {sent && <div className="alert good">{sent}</div>}
           <button className="primary" type="submit" disabled={busy}>{mode === 'login' ? t('Sign in', 'Sign in') : mode === 'forgot' ? t('Ask for a reset', 'Reset চান') : t('Set new password', 'নতুন password দিন')}</button>

@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { lazyPage } from '../../shared/swr';
+import { PasswordInput } from '../../shared/password';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { api } from './api';
 import { usePrefs, useT } from './i18n';
@@ -40,7 +41,7 @@ function Login({ onDone }: { onDone(me: Me): void }) {
         <h1>{t('auth.title')}</h1>
         <p className="muted">{t('auth.sub')}</p>
         <div className="field"><label htmlFor="email">{t('auth.email')}</label><input id="email" type="email" autoComplete="username" inputMode="email" value={v.email} onChange={(e) => set({ ...v, email: e.target.value })} required /></div>
-        <div className="field"><label htmlFor="password">{t('auth.password')}</label><input id="password" type="password" autoComplete="current-password" value={v.password} onChange={(e) => set({ ...v, password: e.target.value })} required /></div>
+        <div className="field"><label htmlFor="password">{t('auth.password')}</label><PasswordInput id="password" autoComplete="current-password" value={v.password} onChange={(e) => set({ ...v, password: e.target.value })} required /></div>
         <ErrorBox error={error} />
         <button className="primary big" type="submit" disabled={busy}>{t('auth.signin')}</button>
         <p className="muted small">{t('auth.forgot')}</p>

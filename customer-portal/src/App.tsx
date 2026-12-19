@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { lazyPage } from '../../shared/swr';
+import { PasswordInput } from '../../shared/password';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, useLoad } from './api';
 import { usePrefs, useT, type Key } from './i18n';
@@ -33,7 +34,7 @@ function Login({ onDone }: { onDone(a: Account): void }) {
   return <AuthFrame title={t('auth.title')} sub={t('auth.sub')}>
     <form onSubmit={(e: FormEvent) => { e.preventDefault(); run(async () => onDone(await api<Account>('/c/auth/login', v))); }}>
       <div className="field"><label htmlFor="email">{t('auth.email')}</label><input id="email" type="email" autoComplete="username" value={v.email} onChange={(e) => set({ ...v, email: e.target.value })} required /></div>
-      <div className="field"><label htmlFor="password">{t('auth.password')}</label><input id="password" type="password" autoComplete="current-password" value={v.password} onChange={(e) => set({ ...v, password: e.target.value })} required /></div>
+      <div className="field"><label htmlFor="password">{t('auth.password')}</label><PasswordInput id="password" autoComplete="current-password" value={v.password} onChange={(e) => set({ ...v, password: e.target.value })} required /></div>
       <ErrorBox error={error} />
       <button className="primary big" type="submit" disabled={busy}>{t('auth.signin')} →</button>
       <p className="muted small">{t('auth.help')}</p>
