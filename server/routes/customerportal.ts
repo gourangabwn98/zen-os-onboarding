@@ -14,11 +14,13 @@ import { Router, type NextFunction, type Request, type RequestHandler, type Resp
 import multer from 'multer';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { attach, col, count, find, insert, one, update, updateWhere } from '../db';
-import { AppError, activity, audit, bad, conflict, customerFor, forbidden, h, idOf, need, notFound, notify, optText, pick, text, today, usersWithRole } from '../lib';
+import { AppError, activity, audit, bad, conflict, customerFor, forbidden, h, idOf, limiter, need, notFound, notify, optText, pick, text, today, usersWithRole } from '../lib';
 import { DUMMY, assertStrong, clearFailures, failed, hashPassword, setCookie, sha, throttle, tokenOf, verifyPassword } from '../auth';
 import { config } from '../config';
 import { sniff, storage } from '../storage';
 import { emit, prefsFor, waNumber } from '../comms';
+import { createInvoiceOrder, paymentsProblem } from '../payments';
+import { PAID_STATES } from '../../shared/payments';
 import { workflowState } from '../workflow';
 import { invoiceView } from './finance';
 import { invoicePdf, quotationPdf, sendPdf } from './documents';
@@ -30,6 +32,7 @@ import { CUSTOMER_STAGES, DOC_CATEGORIES, KNOWLEDGE_BASE } from '../../shared/cu
 export const customerPortal = Router();
 export const customerAdmin = Router();
 const COOKIE = 'ezx_customer';
+const payLimit = limiter('payments', () => Number(process.env.CHECKOUT_LIMIT || 10), 10 * 60_000);
 const HOURS = 24 * 7;
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 5 } });
 
@@ -38,16 +41,20 @@ declare global { namespace Express { interface Request { account: Account } } }
 const accountView = (a: Account, c: any) => ({ id: a.id, email: a.email, name: a.name, phone: a.phone, role: a.role, language: a.language ?? 'en', customer: { id: c.id, business_name: c.business_name, restaurant_name: c.restaurant_name } });
 const unauth = () => new AppError(401, 'unauthenticated', ['Please sign in.', 'অনুগ্রহ করে sign in করুন।']);
 
+/** The signed-in customer, if any (the public checkout works without one). */
+export async function customerSession(req: Request): Promise<{ account: Account; customer: any } | null> {
+  const token = tokenOf(req, COOKIE);
+  const s = token && (await one('customer_sessions', { token_hash: sha(token), expires_at: { $gt: new Date() } }));
+  const account = s ? await one('customer_accounts', { id: s.account_id, active: true }) : undefined;
+  const customer = account && (await one('customers', { id: account.customer_id }));
+  return customer ? { account: account as Account, customer } : null;
+}
 /** Customer session check for every /c route except sign-in and activation. */
 const requireCustomer: RequestHandler = async (req: Request, _res: Response, next: NextFunction) => {
   try {
-    const token = tokenOf(req, COOKIE);
-    const s = token && (await one('customer_sessions', { token_hash: sha(token), expires_at: { $gt: new Date() } }));
-    const a = s ? await one('customer_accounts', { id: s.account_id, active: true }) : undefined;
-    if (!a) return next(unauth());
-    const c = await one('customers', { id: a.customer_id });
-    if (!c) return next(unauth());
-    req.account = a as Account;
+    const session = await customerSession(req);
+    if (!session) return next(unauth());
+    req.account = session.account;
     if (containsCredential(req.body)) return next(bad('Do not type passwords, OTPs, PINs, keys or card numbers here.', 'এখানে password, OTP, PIN, key বা card নম্বর লিখবেন না।'));
     next();
   } catch (e) { next(e); }
@@ -305,12 +312,25 @@ customerPortal.post('/c/:type(quotations|specifications)/:id/respond', h(async (
 /* ================= billing ================= */
 customerPortal.get('/c/billing', h(async (req) => {
   const invoices = await invoiceView(await find('invoices', { customer_id: cid(req), status: { $in: ['issued', 'cancelled'] } }, { sort: { id: -1 } }));
-  const payments = await find('payments', { invoice_id: { $in: invoices.map((i) => i.id) } }, { sort: { paid_on: -1 }, projection: { id: 1, invoice_id: 1, amount: 1, currency: 1, method: 1, reference: 1, paid_on: 1 } });
+  const payments = await find('payments', { customer_id: cid(req), $or: [{ invoice_id: { $in: invoices.map((i) => i.id) } }, { order_id: { $ne: null } }, { refund_id: { $ne: null } }] }, { sort: { paid_on: -1 }, projection: { id: 1, invoice_id: 1, amount: 1, currency: 1, method: 1, reference: 1, paid_on: 1 } });
+  const orders = await find('orders', { customer_id: cid(req), kind: 'product', status: { $in: PAID_STATES } }, { sort: { id: -1 }, limit: 100, projection: { id: 1, number: 1, title: 1, title_bn: 1, amount: 1, status: 1, paid_at: 1, transaction_id: 1, refunded_paise: 1 } });
   return {
+    online: !(await paymentsProblem()), orders,
     invoices: invoices.map(({ created_by, updated_by, notes, cancel_reason, ...i }) => ({ ...i, payments: payments.filter((p) => p.invoice_id === i.id) })),
-    receipts: payments.map((p) => ({ ...p, number: invoices.find((i) => i.id === p.invoice_id)?.number, verified: true })),
-    note: ['Payments appear here only after our finance team has verified them. A screenshot is not a payment confirmation.', 'আমাদের finance দল যাচাই করার পরেই payment এখানে দেখা যায়। Screenshot payment-এর প্রমাণ নয়।'],
+    receipts: payments.map((p) => ({ ...p, number: invoices.find((i) => i.id === p.invoice_id)?.number ?? 'Online order', verified: true })),
+    note: ['Payments appear here only after they are verified by PhonePe or by our finance team. A screenshot is not a payment confirmation.', 'PhonePe বা আমাদের finance দল যাচাই করার পরেই payment এখানে দেখা যায়। Screenshot payment-এর প্রমাণ নয়।'],
   };
+}));
+/** Opens a PhonePe checkout for what is still owed on the customer's own issued invoice. The amount comes from our records. */
+customerPortal.post('/c/invoices/:id/pay', payLimit, h(async (req) => {
+  const inv = await one('invoices', { id: idOf(req.params.id), customer_id: cid(req), status: 'issued' });
+  if (!inv) throw notFound();
+  const { outstanding } = (await invoiceView([inv]))[0];
+  if (outstanding <= 0) throw conflict('This invoice is already paid.', 'এই invoice-এর টাকা আগেই দেওয়া হয়েছে।');
+  const c = await one('customers', { id: cid(req) });
+  const o = await createInvoiceOrder(inv, outstanding, { name: req.account.name, email: req.account.email, phone: waNumber(req.account.phone) ?? waNumber(c.phone) ?? '', account_id: req.account.id }, req.account.language ?? 'en', req.ip);
+  await caudit(req, 'customer.invoice_pay', 'invoice', inv.id, { order: o.number });
+  return { token: o.access_token, redirect_url: o.redirect_url };
 }));
 customerPortal.get('/c/invoices/:id/pdf', h(async (req, res) => {
   const inv = await one('invoices', { id: idOf(req.params.id), customer_id: cid(req), status: { $in: ['issued', 'cancelled'] } });

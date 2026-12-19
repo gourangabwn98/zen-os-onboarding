@@ -66,7 +66,7 @@ export function Notifications({ onRead }: { onRead(): void }) {
   const { data, error, reload } = useLoad('/notifications', { cache: true });
   const read = async (id?: number) => { await api('/notifications/read', id ? { id } : {}); reload(); onRead(); };
   return (
-    <Page title={t('Notifications', 'Notification')} actions={data?.unread > 0 && <Btn onClick={() => read()}>{t('Mark all read', 'সব পড়া হয়েছে')}</Btn>} sub={t('Shown inside the app only. Email and WhatsApp are not connected.', 'শুধু app-এর ভেতরে দেখা যায়। Email ও WhatsApp যুক্ত নেই।')}>
+    <Page title={t('Notifications', 'Notification')} actions={data?.unread > 0 && <Btn onClick={() => read()}>{t('Mark all read', 'সব পড়া হয়েছে')}</Btn>} sub={t('Staff notifications are shown inside the app only. Customer email and WhatsApp are in the Communication Center.', 'কর্মীদের notification শুধু app-এর ভেতরে দেখা যায়। গ্রাহকের email ও WhatsApp যোগাযোগ কেন্দ্রে।')}>
       <Card>{!data ? <Loading error={error} /> : <Table rows={data.rows} columns={[
         { head: t('Message', 'বার্তা'), cell: (n: any) => <a href={n.link} onClick={(e) => { e.preventDefault(); read(n.id); navigate(n.link); }} style={{ fontWeight: n.read_at ? 400 : 700 }}>{lang === 'bn' ? n.message_bn : n.message_en}</a> },
         { head: t('When', 'কখন'), cell: (n: any) => when(n.created_at) },

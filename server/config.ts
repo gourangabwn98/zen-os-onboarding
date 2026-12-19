@@ -18,4 +18,6 @@ export const config = {
   company: 'eZentix Labs LLP',
   /** Public address of this system, used in links inside emails and WhatsApp messages. */
   publicUrl: (env.PUBLIC_URL || `http://localhost:${env.PORT || 4000}`).replace(/\/$/, ''),
+  /** Public address of this API server (Render), used only to show the webhook addresses to administrators. */
+  backendUrl: (env.BACKEND_URL || env.PUBLIC_URL || `http://localhost:${env.PORT || 4000}`).replace(/\/$/, ''),
 };

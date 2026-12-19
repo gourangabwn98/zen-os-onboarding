@@ -22,6 +22,8 @@ import { salesAssist } from './routes/salesassist';
 import { customerAdmin, customerPortal } from './routes/customerportal';
 import { commsAdmin } from './routes/commsadmin';
 import { projectDocs } from './routes/projectdocs';
+import { payments } from './routes/payments';
+import { phonepeWebhook, shop } from './routes/shop';
 import { whatsappWebhook } from './comms';
 
 /** Built files under assets/ have a content hash in their name, so browsers may keep them for a year. HTML is always re-checked. */
@@ -38,6 +40,8 @@ export function createApp() {
   app.use(helmet({
     contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:'], fontSrc: ["'self'"], connectSrc: ["'self'"], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: config.secureCookie ? [] : null } },
     strictTransportSecurity: config.secureCookie,
+    // PhonePe checks which site the customer came from. Only the site address is sent, never the full page address.
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   }));
 
   const hits = new Map<string, { n: number; reset: number }>();
@@ -56,18 +60,22 @@ export function createApp() {
   };
 
   // WhatsApp Cloud API delivery receipts (signed by Meta; refused unless WHATSAPP_APP_SECRET is set).
-  app.get('/webhooks/whatsapp', (req, res, next) => { whatsappWebhook(req, res).catch(next); });
-  app.post('/webhooks/whatsapp', express.json({ limit: '1mb', verify: (req, _res, buf) => { (req as any).rawBody = buf; } }), (req, res, next) => { whatsappWebhook(req, res).catch(next); });
+  // Each webhook also answers under /api, because Vercel forwards only /api to this server.
+  const rawJson = express.json({ limit: '1mb', verify: (req, _res, buf) => { (req as any).rawBody = buf; } });
+  app.post(['/webhooks/phonepe', '/api/webhooks/phonepe'], rawJson, (req, res, next) => { phonepeWebhook(req, res).catch(next); });
+  app.get(['/webhooks/whatsapp', '/api/webhooks/whatsapp'], (req, res, next) => { whatsappWebhook(req, res).catch(next); });
+  app.post(['/webhooks/whatsapp', '/api/webhooks/whatsapp'], rawJson, (req, res, next) => { whatsappWebhook(req, res).catch(next); });
 
   const api = express.Router();
   api.use(rateLimit, csrf, express.json({ limit: '1mb' }));
   api.get('/health', (_req, res) => { res.json({ ok: true }); });
   api.use(publicAuth);
+  api.use(shop); // public checkout: no sign-in
   api.use(customerPortal); // Customer Portal: own cookie and sessions, never reaches employee routes
   api.use(requireAuth);
   api.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
   api.use(noCredentials);
-  api.use(privateAuth, admin, crm, crd, approvals, sales, projects, finance, support, insights, documents, files, salesPortal, salesAssist, customerAdmin, commsAdmin, projectDocs);
+  api.use(privateAuth, admin, crm, crd, approvals, sales, projects, finance, support, insights, documents, files, salesPortal, salesAssist, customerAdmin, commsAdmin, projectDocs, payments);
   api.use((_req, _res, next) => next(new AppError(404, 'not_found', ['Not found.', 'পাওয়া যায়নি।'])));
   app.use('/api', api);
 

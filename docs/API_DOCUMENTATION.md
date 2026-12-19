@@ -17,6 +17,49 @@ Errors: `{ "error": code, "message": { "en", "bn" }, "details"? }` with status 4
 | POST | `/auth/forgot` | none |
 | POST | `/auth/reset` | none |
 
+## Public checkout (no session needed)
+
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/shop/products` | none |
+| POST | `/shop/orders` | none |
+| GET | `/shop/orders/:token` | none |
+
+## Online payments and products
+
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/products` | `products.manage` or `payments.view` |
+| POST | `/products` | `products.manage` |
+| PUT | `/products/:id` | `products.manage` |
+| POST | `/products/:id/active` | `products.manage` |
+| DELETE | `/products/:id` | `products.manage` |
+| GET | `/payments/orders` | `payments.view` or `payments.manage` |
+| GET | `/payments/orders/:id` | `payments.view` or `payments.manage` |
+| POST | `/payments/orders/:id/check` | `payments.view` or `payments.manage` |
+| POST | `/payments/orders/:id/refund` | `payments.manage` |
+| GET | `/payments/analytics` | `payments.view` or `payments.manage` |
+| GET | `/payments/export` | `payments.view` or `payments.manage` |
+| GET | `/payments/settings` | `payments.view` or `payments.manage` or `comms.manage` |
+| PUT | `/payments/settings` | `payments.manage` or `comms.manage` |
+
+## Communication Center
+
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/comms/status` | `comms.manage` |
+| POST | `/comms/providers/:provider/test` | `comms.manage` |
+| GET | `/comms/outbox` | `comms.manage` |
+| POST | `/comms/outbox/:id/retry` | `comms.manage` |
+| GET | `/comms/templates` | `comms.manage` |
+| POST | `/comms/templates/:event/preview` | `comms.manage` |
+| GET | `/comms/whatsapp-templates` | `comms.manage` |
+| POST | `/comms/whatsapp-templates/submit` | `comms.manage` |
+| PUT | `/comms/templates/:event` | `comms.manage` |
+| PUT | `/comms/rules/:event` | `comms.manage` |
+| POST | `/customers/:id/comms/send` | `comms.manage` |
+| POST | `/comms/test` | `comms.manage` |
+
 ## Session
 
 | Method | Path | Permission |
@@ -51,6 +94,7 @@ Errors: `{ "error": code, "message": { "en", "bn" }, "details"? }` with status 4
 | POST | `/customers/:id/status` | `customers.edit` |
 | POST | `/customers/:id/convert` | `customers.edit` |
 | POST | `/customers/:id/assign` | `customers.assign` |
+| GET | `/customers/:id/assignments` | in handler |
 | POST | `/customers/:id/notes` | in handler |
 | POST | `/customers/:id/followups` | `customers.edit` or `visits.create` |
 | GET | `/followups` | in handler |
@@ -145,6 +189,7 @@ Errors: `{ "error": code, "message": { "en", "bn" }, "details"? }` with status 4
 | POST | `/customers/:id/tickets` | `ticket.manage` |
 | PATCH | `/tickets/:id` | `ticket.manage` |
 | POST | `/customers/:id/feedback` | `feedback.record` |
+| GET | `/notifications/unread` | in handler |
 | GET | `/notifications` | in handler |
 | POST | `/notifications/read` | in handler |
 

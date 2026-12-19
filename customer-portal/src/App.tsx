@@ -15,6 +15,8 @@ const Proposals = page(() => import('./pages/Proposals'), 'Proposals');
 const Billing = page(() => import('./pages/Billing'), 'Billing');
 const Support = page(() => import('./pages/Support'), 'Support');
 const TicketView = page(() => import('./pages/Support'), 'TicketView');
+const Buy = page(() => import('./pages/Shop'), 'Buy');
+const PaymentResult = page(() => import('./pages/Shop'), 'PaymentResult');
 const Profile = page(() => import('./pages/Profile'), 'Profile');
 
 const Brand = ({ light }: { light?: boolean }) => {
@@ -38,6 +40,7 @@ function Login({ onDone }: { onDone(a: Account): void }) {
       <ErrorBox error={error} />
       <button className="primary big" type="submit" disabled={busy}>{t('auth.signin')} →</button>
       <p className="muted small">{t('auth.help')}</p>
+      <NavLink to="/buy" className="btn">🛍️ {t('shop.open')}</NavLink>
     </form>
   </AuthFrame>;
 }
@@ -125,6 +128,11 @@ export function App() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const signOut = () => api('/c/auth/logout', {}).finally(() => setAccount(null));
   if (loc.pathname === '/activate') return <Activate onDone={signedIn} />;
+  // Anyone can buy and see a payment result; neither waits for, or needs, a sign-in.
+  if (loc.pathname === '/buy' || loc.pathname.startsWith('/payment/')) return <Suspense fallback={<Loading />}><Routes>
+    <Route path="/buy" element={<Buy signedIn={!!account} />} /><Route path="/payment/:token" element={<PaymentResult signedIn={!!account} />} />
+    <Route path="*" element={<Navigate to="/buy" replace />} />
+  </Routes></Suspense>;
   if (account === undefined) return <div className="auth"><p className="muted">{t('common.loading')}</p></div>;
   if (!account) return <Login onDone={signedIn} />;
   return <Shell account={account} signOut={signOut} />;

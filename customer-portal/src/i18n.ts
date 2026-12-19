@@ -30,6 +30,7 @@ const S = {
   'prop.approve': ['Approve', 'সম্মতি দিন'], 'prop.revise': ['Request changes', 'বদল চান'], 'prop.reject': ['Decline', 'প্রত্যাখ্যান'], 'prop.note': ['Your comments', 'আপনার মন্তব্য'], 'prop.send': ['Send response', 'উত্তর পাঠান'],
   'prop.legal': ['Your response is recorded with your name and the time. The formal agreement is signed separately.', 'আপনার উত্তর নাম ও সময় সহ লেখা থাকে। আনুষ্ঠানিক agreement আলাদাভাবে স্বাক্ষর হয়।'],
   'prop.valid': ['Valid until', 'মেয়াদ'], 'prop.total': ['Total', 'মোট'], 'prop.pdf': ['View PDF', 'PDF দেখুন'], 'prop.responded': ['You responded', 'আপনি উত্তর দিয়েছেন'], 'prop.none': ['Nothing to review yet.', 'এখনো দেখার কিছু নেই।'],
+  'shop.open': ['Buy a product or service', 'Product বা service কিনুন'],
   'bill.title': ['Billing', 'Billing'], 'bill.invoices': ['Invoices', 'Invoice'], 'bill.receipts': ['Verified payments', 'যাচাই করা payment'], 'bill.outstanding': ['Outstanding', 'বাকি'], 'bill.paid': ['Paid', 'পরিশোধ'], 'bill.due': ['Due', 'শেষ তারিখ'], 'bill.none': ['No invoices yet.', 'এখনো invoice নেই।'],
   'sup.title': ['Support', 'Support'], 'sup.new': ['New ticket', 'নতুন ticket'], 'sup.subject': ['Subject', 'বিষয়'], 'sup.describe': ['Describe the problem', 'সমস্যা লিখুন'], 'sup.category': ['Category', 'ধরন'], 'sup.priority': ['Priority', 'গুরুত্ব'],
   'sup.create': ['Send to support', 'Support-এ পাঠান'], 'sup.mine': ['Your tickets', 'আপনার ticket'], 'sup.none': ['No tickets yet.', 'এখনো ticket নেই।'], 'sup.reply': ['Write a reply', 'উত্তর লিখুন'], 'sup.send': ['Send', 'পাঠান'],

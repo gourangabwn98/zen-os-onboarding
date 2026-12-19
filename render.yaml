@@ -51,3 +51,23 @@ services:
         sync: false
       - key: WHATSAPP_APP_SECRET
         sync: false
+      - key: WHATSAPP_API_VERSION
+        value: v25.0
+      - key: WHATSAPP_BUSINESS_ACCOUNT_ID
+        sync: false
+      - key: BACKEND_URL          # this service's own address, e.g. https://zen-os-api.onrender.com (webhook URLs)
+        sync: false
+      - key: PHONEPE_ENV          # sandbox or production; sandbox here also needs PHONEPE_ALLOW_SANDBOX=true
+        sync: false
+      - key: PHONEPE_CLIENT_ID
+        sync: false
+      - key: PHONEPE_CLIENT_SECRET
+        sync: false
+      - key: PHONEPE_CLIENT_VERSION
+        sync: false
+      - key: PHONEPE_CALLBACK_USERNAME
+        sync: false
+      - key: PHONEPE_CALLBACK_PASSWORD
+        sync: false
+      - key: PHONEPE_ALLOW_SANDBOX
+        value: "false"
